@@ -13,6 +13,8 @@ from camera import CameraGameObject, FollowPlayerBehavior, FixedRoomBehavior
 from core.trigger_box import TriggerBox
 from core.inputs import InputManager
 from core.sprite_animator import SpriteAnimation, SpriteAnimator
+from core.font_renderer import FontRenderer
+from core.dialog_popup import DialogPopup, PopupStyle
 
 # --- SHADERS EMBARQUES EN CAS DE FICHIERS ABSENTS ---
 VERTEX_SHADER_SOURCE = """
@@ -27,6 +29,7 @@ out vec3 v_color;
 out vec2 v_uv0;
 out vec2 v_uv1;
 out vec2 v_uv2;
+out float v_depth; // TRANSMISSION DE LA PROFONDEUR AU FRAGMENT SHADER
 
 uniform mat4 u_model;
 uniform mat4 u_view;
@@ -44,24 +47,25 @@ void main() {
     vec4 world_position;
 
     if (u_is_billboard) {
-        // Logique de Billboard cylindrique face  la camra
         vec3 object_pos = vec3(u_model[3][0], u_model[3][1], u_model[3][2]);
         vec4 view_space_pos = u_view * vec4(object_pos, 1.0);
-        
-        // On projette la taille de l'objet directement en espace de vue
         view_space_pos.xy += in_vert.xy * vec2(u_model[0][0], u_model[1][1]);
+        
+        v_depth = -view_space_pos.z; // En OpenGL, la camra regarde vers -Z, on inverse pour avoir une distance positive
         gl_Position = u_projection * view_space_pos;
     } else {
         vec3 local_pos = in_vert;
         
-        // Simulation physique du vent sur la vgtation (PS1-style)
         if (u_is_vegetation && local_pos.y > 0.1) {
             float wave = sin(u_time * 4.0 + local_pos.x * 2.0) * 0.05;
             local_pos.x += wave * local_pos.y;
         }
         
         world_position = u_model * vec4(local_pos, 1.0);
-        gl_Position = u_projection * u_view * world_position;
+        vec4 view_pos = u_view * world_position;
+        
+        v_depth = -view_pos.z; // Distance linaire par rapport au plan de la camra
+        gl_Position = u_projection * view_pos;
     }
 }
 """
@@ -72,23 +76,156 @@ in vec3 v_color;
 in vec2 v_uv0;
 in vec2 v_uv1;
 in vec2 v_uv2;
+in float v_depth; // RCUPRATION DE LA PROFONDEUR
 
 out vec4 f_color;
 
 uniform sampler2D u_texture0;
 uniform bool u_use_textures;
 
+// UNIFORMS POUR LE BROUILLARD
+uniform vec3 u_fog_color;
+uniform float u_fog_start;
+uniform float u_fog_end;
+
 void main() {
     vec4 tex0 = vec4(1.0);
     if (u_use_textures) {
         tex0 = texture(u_texture0, v_uv0);
-        
-        // Dcoupage Alpha strict pour les contours pixeliss style PS1 / Nintendo DS
         if (tex0.a < 0.5) {
             discard;
         }
     }
-    f_color = tex0 * vec4(v_color, 1.0);
+    vec4 mesh_color = tex0 * vec4(v_color, 1.0);
+
+    // CALCUL DU FACTEUR DE BROUILLARD LINAIRE
+    float fog_factor = clamp((u_fog_end - v_depth) / (u_fog_end - u_fog_start), 0.0, 1.0);
+
+    // MLANGE DE LA COULEUR DE L'OBJET AVEC LA COULEUR DU BROUILLARD
+    // Si fog_factor = 1.0 -> couleur d'origine. Si fog_factor = 0.0 -> brouillard complet.
+    f_color = mix(vec4(u_fog_color, 1.0), mesh_color, fog_factor);
+}
+"""
+
+TEXT_VERTEX_SHADER = """
+#version 330 core
+in vec2 in_vert;      // Position 2D  l'cran (coordonnes en pixels ou normalises)
+in vec2 in_uv;        // Coordonnes UV dans l'atlas de police
+in vec3 in_color;     // Couleur de la lettre (applique par les balises)
+
+out vec2 v_uv;
+out vec3 v_color;
+
+uniform mat4 u_proj2d; // Matrice orthogonale pour projeter les pixels  l'cran
+
+void main() {
+    v_uv = in_uv;
+    v_color = in_color;
+    gl_Position = u_proj2d * vec4(in_vert, 0.0, 1.0);
+}
+"""
+
+TEXT_FRAGMENT_SHADER = """
+#version 330 core
+in vec2 v_uv;
+in vec3 v_color;
+
+out vec4 f_color;
+
+uniform sampler2D u_font_texture;
+
+void main() {
+    // On chantillonne l'atlas de police
+    vec4 tex_color = texture(u_font_texture, v_uv);
+    
+    // Si la texture est transparente (ou noire selon votre encodage d'atlas), on discard
+    if (tex_color.a < 0.1) {
+        discard;
+    }
+    
+    // Teinter la police avec la couleur de la balise
+    f_color = vec4(tex_color.rgb * v_color, tex_color.a);
+}
+"""
+
+# Shader inchange pour le texte, mais on ajoute un shader spcifique pour le fond 9-slice
+UI_BOX_VERTEX_SHADER = """
+#version 330 core
+in vec2 in_vert;
+in vec2 in_uv;
+
+out vec2 v_screen_pos;
+out vec2 v_uv;
+
+uniform mat4 u_proj2d;
+
+void main() {
+    v_uv = in_uv;
+    v_screen_pos = in_vert; // On passe la position en pixels au fragment shader
+    gl_Position = u_proj2d * vec4(in_vert, 0.0, 1.0);
+}
+"""
+
+UI_BOX_FRAGMENT_SHADER = """
+#version 330 core
+in vec2 v_screen_pos;
+in vec2 v_uv;
+
+out vec4 f_color;
+
+uniform sampler2D u_texture;
+uniform vec2 u_box_pos;       // Position X, Y bas-gauche de la boite  l'cran
+uniform vec2 u_box_size;      // Largeur, Hauteur de la boite  l'cran
+uniform float u_corner_size;  // Taille d'un coin en pixels de texture (ex: 8.0)
+uniform float u_scale;        // chelle pixel-art (ex: 3.0)
+
+void main() {
+    vec2 tex_size = vec2(textureSize(u_texture, 0));
+    float c_screen = u_corner_size * u_scale; // Taille du coin  l'cran
+    
+    // Calcul de la position relative en pixels  l'intrieur de la bote (0.0  size)
+    vec2 local_pos = v_screen_pos - u_box_pos;
+    
+    vec2 uv_mapped;
+    
+    // --- AXE HORIZONTAL (X) ---
+    if (local_pos.x < c_screen) {
+        // Coin Gauche
+        uv_mapped.x = local_pos.x / u_scale;
+    } else if (local_pos.x > u_box_size.x - c_screen) {
+        // Coin Droit
+        uv_mapped.x = tex_size.x - (u_box_size.x - local_pos.x) / u_scale;
+    } else {
+        // Bordure / Centre : On rpte ou on clone proprement le pixel central
+        float center_pixels_tex = tex_size.x - (u_corner_size * 2.0);
+        float local_center_x = local_pos.x - c_screen;
+        uv_mapped.x = u_corner_size + mod(local_center_x / u_scale, center_pixels_tex);
+    }
+    
+    // --- AXE VERTICAL (Y) ---
+    if (local_pos.y < c_screen) {
+        // Coin Bas
+        uv_mapped.y = local_pos.y / u_scale;
+    } else if (local_pos.y > u_box_size.y - c_screen) {
+        // Coin Haut
+        uv_mapped.y = tex_size.y - (u_box_size.y - local_pos.y) / u_scale;
+    } else {
+        // Bordure / Centre
+        float center_pixels_tex = tex_size.y - (u_corner_size * 2.0);
+        float local_center_y = local_pos.y - c_screen;
+        uv_mapped.y = u_corner_size + mod(local_center_y / u_scale, center_pixels_tex);
+    }
+    
+    // Normalisation des coordonnes de pixels vers l'espace UV [0, 1]
+    vec2 final_uv = uv_mapped / tex_size;
+    
+    // Inversion Y car la texture est flipped verticalement par le loader
+    final_uv.y = 1.0 - final_uv.y;
+    
+    vec4 tex_color = texture(u_texture, final_uv);
+    if (tex_color.a < 0.1) discard;
+    
+    f_color = tex_color;
 }
 """
 
@@ -274,14 +411,71 @@ class Engine:
         # Initialisation de notre nouveau module d'inputs
         self.input_manager = InputManager(self.window)
 
+        # Compilation du Shader de texte
+        self.text_program = self.ctx.program(
+            vertex_shader=TEXT_VERTEX_SHADER,
+            fragment_shader=TEXT_FRAGMENT_SHADER
+        )
+
+        # COMPILATION DU NOUVEAU SHADER DE BOTE UI DDI
+        self.ui_box_program = self.ctx.program(
+            vertex_shader=UI_BOX_VERTEX_SHADER,
+            fragment_shader=UI_BOX_FRAGMENT_SHADER
+        )
+
+        # Instanciation de l'atlas de police (Utilise ton texture_loader existant !)
+        # Remplacement de l'ancien FontRenderer par la version adapte au 8x16
+        self.font_renderer = FontRenderer(
+            ctx=self.ctx,
+            texture_loader=self.texture_loader,
+            font_texture_path="assets/textures/font.png", 
+            glyph_width=8,     # Largeur d'une tuile
+            glyph_height=16,   # Hauteur d'une tuile
+            cols=32,           # 256 / 8 = 32
+            rows=8             # 128 / 16 = 8
+        )
+
+        # --- CONFIGURATION DU SYSTEME DE POPUP D'UI ---
+        self.ui_styles = {
+            0: PopupStyle(
+                texture_path="assets/textures/box.png", #  remplacer par ton image d'UI !
+                corner_size=8,   
+                padding=20,      
+                scale=3.0,       
+                x=40, y=40,      
+                max_width=1200   # La boite prendra la largeur exacte du texte, bride  1200px max
+            ),
+            1: PopupStyle(   # Style pour une petite bulle volante discrte
+                texture_path="assets/textures/box.png",
+                corner_size=8, padding=12, scale=2.0,
+                x=500, y=500, max_width=400
+            )
+        }
+        
+        # Liste des popups actuellement affichs
+        self.active_popups = []
+
         # Chargement de la scne
         self.load_world()
+
+    def new_popup(self, text, style_index=0) -> DialogPopup:
+        """ Instancie et enregistre une interface popup dynamique adapte  la taille du texte """
+        if style_index not in self.ui_styles:
+            style_index = 0
+            
+        style_config = self.ui_styles[style_index]
+        
+        # Ajout de self.font_renderer pour que la popup lise la gomtrie des glyphes
+        popup = DialogPopup(self.ctx, self.texture_loader, text, style_config, self.font_renderer)
+        
+        self.active_popups.append(popup)
+        return popup
 
     def load_world(self):
         """
         Analyse et charge la structure du niveau depuis scene.json.
         """
-        scene_file = "scene.json"
+        scene_file = "BlendScene.json"
         
         # Scurit : Si scene.json est absent, on le cre
         if not os.path.exists(scene_file):
@@ -345,6 +539,14 @@ class Engine:
     def run(self):
         self.init_engine()
         
+        self.new_popup(
+            "{white}Bienvenue dans le {yellow}{wave}WalkEngine{reset}.\n"
+            "{green}Brouillard & Culling {white}retro-actifs.\n"
+            "{blue}Controles : {white}Z,Q,S,D ou W,A,S,D\n"
+            "{red}{shake}Le pingas", 
+            style_index=0
+        )
+
         last_time = glfw.get_time()
         fps_display = 0
         frame_count = 0
@@ -506,6 +708,16 @@ class Engine:
             self.shader_program['u_view'].write(view_matrix.tobytes())
             self.shader_program['u_projection'].write(proj_matrix.tobytes())
             
+            # --- PARAMTRES DU BROUILLARD ---
+            # On utilise la mme couleur violette que celle du fond (ctx.clear) pour une transition parfaite
+            fog_color = (0.08, 0.05, 0.12) 
+            fog_start = 2.0   # Distance  laquelle le brouillard commence  apparatre
+            fog_end = 10.0    # Distance  laquelle les objets deviennent totalement invisibles
+
+            self.shader_program['u_fog_color'].value = fog_color
+            self.shader_program['u_fog_start'].value = fog_start
+            self.shader_program['u_fog_end'].value = fog_end
+
             # Utilisation des textures active
             self.shader_program['u_texture0'].value = 0
             self.shader_program['u_use_textures'].value = True
@@ -578,6 +790,26 @@ class Engine:
             imgui.end()
             imgui.render()
             self.impl.render(imgui.get_draw_data())
+
+            # --- OUR UIs ---
+            # --- RENDU DE L'INTERFACE UTILISATEUR DYNAMIQUE (UI / POPUPS) ---
+            # 1. Mise  jour logique des animations (Typewriter)
+            for popup in self.active_popups:
+                popup.update(delta_time)
+                
+            # 2. Rendu  l'cran (Box 9-Slice + Texte par dessus)
+            for popup in self.active_popups:
+                popup.draw(
+                    ui_box_program=self.ui_box_program,
+                    text_program=self.text_program,
+                    font_renderer=self.font_renderer,
+                    screen_w=self.width,
+                    screen_h=self.height,
+                    global_time=current_time
+                )
+                
+            # (Optionnel) Nettoyage : Si tu veux dtruire automatiquement un popup fini, 
+            # tu pourrais filtrer ici, mais gnralement on attend une touche de validation (Entre/Espace)
 
             glfw.swap_buffers(self.window)
 

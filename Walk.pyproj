@@ -23,6 +23,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="camera.py" />
+    <Compile Include="core\dialog_popup.py" />
+    <Compile Include="core\font_renderer.py" />
     <Compile Include="core\inputs.py" />
     <Compile Include="core\mesh_loader.py" />
     <Compile Include="core\sprite_animator.py" />
