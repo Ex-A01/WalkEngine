@@ -1,0 +1,55 @@
+{
+    "comment": "Format de scene retro pour WalkingSim. Positions en [X, Y, Z]",
+    "textures": {
+        "tex_sol": "assets/textures/ground.png",
+        "tex_arbre": "assets/textures/tree_billboard.png",
+        "tex_monstre": "assets/textures/monster_billboard.png"
+    },
+    "meshes": {
+        "mesh_sol": "assets/models/ground.obj"
+    },
+    "entities": [
+        {
+            "name": "Sol de la plaine",
+            "type": "static",
+            "mesh": "mesh_sol",
+            "texture": "tex_sol",
+            "position": [ 0.0, 0.0, 0.0 ],
+            "rotation": [ 0.0, 10.0, 0.0 ],
+            "scale": [ 10.0, 1.0, 10.0 ],
+            "is_vegetation": false
+        },
+        {
+            "name": "Arbre Retro 1",
+            "type": "billboard",
+            "texture": "tex_arbre",
+            "position": [ 2.0, 1.0, -4.0 ],
+            "scale": [ 1.5, 2.0, 1.0 ]
+        },
+        {
+            "name": "Arbre Retro 2",
+            "type": "billboard",
+            "texture": "tex_arbre",
+            "position": [ -3.0, 1.0, -3.0 ],
+            "scale": [ 1.5, 2.0, 1.0 ]
+        },
+        {
+            "name": "Creature Mysterieuse",
+            "type": "billboard",
+            "texture": "tex_monstre",
+            "position": [ 0.0, 0.8, -8.0 ],
+            "scale": [ 1.2, 1.6, 1.0 ]
+        }
+    ],
+    "triggers": [
+        {
+            "name": "Trigger_Zone_Monstre",
+            "position": [ 0.0, 0.5, -8.0 ],
+            "scale": [ 6.0, 2.0, 6.0 ],
+            "camera_settings": {
+                "type": "fixed",
+                "position": [ 4.0, 5.0, -15.0 ]
+            }
+        }
+    ]
+}

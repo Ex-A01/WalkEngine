@@ -1,0 +1,80 @@
+{
+  "textures": {
+    "tex_sol": "assets/textures/ground.png",
+    "tex_arbre": "assets/textures/tree_billboard.png",
+    "tex_monstre": "assets/textures/monster_billboard.png",
+    "tex_player": "assets/textures/player.png"
+  },
+  "meshes": {
+    "mesh_sol": "assets/models/ground.obj"
+  },
+  "entities": [
+    {
+      "name": "Game_Entity",
+      "type": "static",
+      "position": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "scale": [
+        5.0,
+        1.0,
+        5.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "mesh": "mesh_sol",
+      "texture": "tex_sol",
+      "is_vegetation": false
+    },
+    {
+      "name": "Game_Entity.002",
+      "type": "static",
+      "position": [
+        10.0,
+        0.0,
+        -0.0
+      ],
+      "scale": [
+        5.0,
+        1.0,
+        5.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "mesh": "mesh_sol",
+      "texture": "tex_sol",
+      "is_vegetation": false
+    }
+  ],
+  "triggers": [
+    {
+      "name": "Game_Entity.001",
+      "position": [
+        10.0,
+        2.0,
+        -0.0
+      ],
+      "scale": [
+        10.0,
+        5.0,
+        10.0
+      ],
+      "camera_settings": {
+        "type": "fixed",
+        "position": [
+          14.748,
+          3.013,
+          0.266
+        ]
+      }
+    }
+  ]
+}
