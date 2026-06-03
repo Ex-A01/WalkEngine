@@ -23,53 +23,60 @@ class TextureLoader:
             raise FileNotFoundError(f"L'asset texture est introuvable : {file_path}")
 
         if is_compressed:
-            # --- CODE CHEMIN RETRO / COMPRESS (Futur ETC1/DXT) ---
-            # Pour charger du binaire compress, on lit le fichier brut
             with open(file_path, "rb") as f:
                 binary_data = f.read()
-            
-            # Exemple pour du DXT1/ETC (Il faudra passer la taille et le format interne GPU)
-            # Pour l'instant, on lve une erreur ou on prpare la structure :
             texture = self._load_raw_compressed(binary_data)
         else:
-            # --- CODE CHEMIN CLASSIQUE (PNG, TGA, BMP) ---
             texture = self._load_standard_image(file_path)
 
         # --- REGLAGES ESSENTIELS RENDU PS1 ---
-        # NEAREST = Pas d'anti-aliasing sur la texture. On veut voir les pixels bruts (effet Petscop) !
+        # NEAREST = Pas d'anti-aliasing sur la texture (effet rtro)
         texture.filter = (moderngl.NEAREST, moderngl.NEAREST)
         
-        # Gestion de la rptition (CLAMP_TO_EDGE vite les lignes bizarres sur les bords des sprites/billboards)
+        # Gestion de la rptition
         texture.repeat_x = False
         texture.repeat_y = False
 
         self.textures[file_path] = texture
         return texture
 
+    def unload_unused_textures(self, keep_paths: set):
+        """
+        Libre de la mmoire de la carte graphique toutes les textures OpenGL
+        qui ne font pas partie du jeu de textures globales  conserver.
+        """
+        # Normalisation des chemins pour viter les bugs de slashs entre OS
+        keep_normalized = {os.path.normpath(p) for p in keep_paths}
+        
+        to_delete = []
+        for path, texture in list(self.textures.items()):
+            norm_p = os.path.normpath(path)
+            if norm_p not in keep_normalized:
+                to_delete.append(path)
+                
+        # Libration des buffers OpenGL et suppression du dictionnaire de cache
+        for path in to_delete:
+            tex = self.textures.pop(path)
+            try:
+                tex.release()
+            except Exception as e:
+                print(f"[DEBUG] Erreur lors de la libration de la texture '{path}': {e}")
+        
+        if to_delete:
+            print(f"[MEMORY] {len(to_delete)} texture(s) obsolte(s) libre(s) de la VRAM.")
+
     def _load_standard_image(self, file_path: str) -> moderngl.Texture:
         """Charge une image via Pillow et l'envoie dcode au GPU"""
         img = Image.open(file_path)
-        
         img = img.transpose(Image.FLIP_TOP_BOTTOM)
 
-        # Forcer la conversion en RGBA pour s'assurer que l'Alpha (Transparence) est gr
-        # Notre Fragment Shader utilise l'alpha clipping (discard si alpha < 0.5)
         if img.mode != 'RGBA':
             img = img.convert('RGBA')
 
-        # ModernGL a besoin des donnes sous forme de bytes bruts
         texture_data = img.tobytes()
-        
-        # Cration de la texture OpenGL
         texture = self.ctx.texture(size=img.size, components=4, data=texture_data)
         texture.original_size = img.size
         return texture
 
     def _load_raw_compressed(self, binary_data: bytes) -> moderngl.Texture:
-        """
-        Futur emplacement pour vos fichiers ETC1 / ETC1A / DDS (DXT)
-        Ici, on passera par des extensions ou les formats internes de ModernGL
-        """
-        # Exemple de structure cible (dpendra du header de votre fichier de texture compress)
-        # return self.ctx.texture(size=(256, 256), components=4, data=binary_data, internal_format=...)
         raise NotImplementedError("Le parsing des conteneurs de textures compresses matrielles sera cod ici.")

@@ -22,7 +22,7 @@ class DialogPopup:
         self.texture = texture_loader.load_texture(style.texture_path)
         
         self.timer = 0.0
-        self.chars_per_second = 25.0
+        self.chars_per_second = 60.0
         self.is_finished = False
         
         self._calculate_dynamic_size(font_renderer)
@@ -95,6 +95,7 @@ class DialogPopup:
             ui_box_program['u_box_size'].value = (self.style.width, self.style.height)
             ui_box_program['u_corner_size'].value = float(self.style.corner_size)
             ui_box_program['u_scale'].value = float(self.style.scale)
+            ui_box_program['u_is_icon'].value = False
             
             self.texture.use(location=0)
             ui_box_program['u_texture'].value = 0

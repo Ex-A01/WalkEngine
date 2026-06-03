@@ -166,3 +166,30 @@ class MeshLoader:
             self.program,
             [(vbo, '3f 3f 2f 2f 2f', 'in_vert', 'in_color', 'in_uv0', 'in_uv1', 'in_uv2')]
         )
+
+    def create_axis_debug_vao(self) -> moderngl.VertexArray:
+        """
+        Gnre un repre d'axes XYZ colors de 3 units de long centr en (0,0,0).
+        Rouge = X, Vert = Y (Up), Bleu = Z.
+        Layout attendu : Position (3f), Couleur (3f), UVs (3x2f inutiliss ici)
+        """
+        # Format d'un sommet : X, Y, Z,  R, G, B,  u0,v0, u1,v1, u2,v2
+        vertices = np.array([
+            # --- AXE X : ROUGE --- (De 0  3 sur l'axe X)
+            0.0, 0.0, 0.0,  1.0, 0.0, 0.0,  0.0,0.0, 0.0,0.0, 0.0,0.0,
+            3.0, 0.0, 0.0,  1.0, 0.0, 0.0,  0.0,0.0, 0.0,0.0, 0.0,0.0,
+
+            # --- AXE Y : VERT (UP) --- (De 0  3 sur l'axe Y)
+            0.0, 0.0, 0.0,  0.0, 1.0, 0.0,  0.0,0.0, 0.0,0.0, 0.0,0.0,
+            0.0, 3.0, 0.0,  0.0, 1.0, 0.0,  0.0,0.0, 0.0,0.0, 0.0,0.0,
+
+            # --- AXE Z : BLEU --- (De 0  3 sur l'axe Z)
+            0.0, 0.0, 0.0,  0.0, 0.0, 1.0,  0.0,0.0, 0.0,0.0, 0.0,0.0,
+            0.0, 0.0, 3.0,  0.0, 0.0, 1.0,  0.0,0.0, 0.0,0.0, 0.0,0.0,
+        ], dtype='f4')
+
+        vbo = self.ctx.buffer(vertices.tobytes())
+        return self.ctx.vertex_array(
+            self.program,
+            [(vbo, '3f 3f 2f 2f 2f', 'in_vert', 'in_color', 'in_uv0', 'in_uv1', 'in_uv2')]
+        )

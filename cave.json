@@ -1,0 +1,256 @@
+{
+  "textures": {
+    "tex_sol": "assets/textures/ground.png",
+    "tex_arbre": "assets/textures/tree_billboard.png",
+    "tex_monstre": "assets/textures/monster_billboard.png",
+    "tex_player": "assets/textures/player.png",
+    "tex_piece": "assets/textures/piece_billboard.png",
+    "tex_page": "assets/textures/page_billboard.png",
+    "tex_cle": "assets/textures/key_billboard.png"
+  },
+  "meshes": {
+    "mesh_sol": "assets/models/ground.obj"
+  },
+  "entities": [
+    {
+      "name": "Game_Entity",
+      "type": "static",
+      "position": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "scale": [
+        5.0,
+        1.0,
+        5.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "mesh": "mesh_sol",
+      "texture": "tex_sol",
+      "is_vegetation": false
+    },
+    {
+      "name": "Game_Entity.001",
+      "type": "static",
+      "position": [
+        0.0,
+        0.0,
+        -5.0
+      ],
+      "scale": [
+        5.0,
+        1.0,
+        5.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "mesh": "mesh_sol",
+      "texture": "tex_sol",
+      "is_vegetation": false
+    },
+    {
+      "name": "Game_Entity.002",
+      "type": "static",
+      "position": [
+        0.0,
+        0.0,
+        -10.0
+      ],
+      "scale": [
+        5.0,
+        1.0,
+        5.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "mesh": "mesh_sol",
+      "texture": "tex_sol",
+      "is_vegetation": false
+    },
+    {
+      "name": "Game_Entity.003",
+      "type": "static",
+      "position": [
+        0.0,
+        0.0,
+        -15.0
+      ],
+      "scale": [
+        5.0,
+        1.0,
+        5.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "mesh": "mesh_sol",
+      "texture": "tex_sol",
+      "is_vegetation": false
+    },
+    {
+      "name": "Game_Entity.004",
+      "type": "static",
+      "position": [
+        0.0,
+        0.0,
+        -22.5
+      ],
+      "scale": [
+        10.0,
+        1.0,
+        10.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "mesh": "mesh_sol",
+      "texture": "tex_sol",
+      "is_vegetation": false
+    },
+    {
+      "name": "Game_Entity.006",
+      "type": "billboard",
+      "position": [
+        -3.0,
+        0.0,
+        -19.0
+      ],
+      "scale": [
+        4.0,
+        4.0,
+        4.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "texture": "tex_arbre"
+    },
+    {
+      "name": "Game_Entity.007",
+      "type": "billboard",
+      "position": [
+        3.0,
+        0.0,
+        -26.0
+      ],
+      "scale": [
+        4.0,
+        4.0,
+        4.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "texture": "tex_arbre"
+    },
+    {
+      "name": "Game_Entity.008",
+      "type": "billboard",
+      "position": [
+        -3.0,
+        0.0,
+        -25.0
+      ],
+      "scale": [
+        4.0,
+        4.0,
+        4.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "texture": "tex_arbre"
+    },
+    {
+      "name": "Game_Entity.009",
+      "type": "billboard",
+      "position": [
+        4.0,
+        0.0,
+        -21.0
+      ],
+      "scale": [
+        4.0,
+        4.0,
+        4.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "texture": "tex_arbre"
+    }
+  ],
+  "triggers": [
+    {
+      "name": "Game_Entity.005",
+      "position": [
+        0.0,
+        0.5,
+        2.0
+      ],
+      "scale": [
+        5.0,
+        2.0,
+        1.0
+      ],
+      "camera_settings": {
+        "type": "follow",
+        "position": [
+          0.0,
+          3.0,
+          5.0
+        ]
+      },
+      "level_settings": {
+        "target_scene": "scene2.json",
+        "target_spawn_pos": [
+          0.0,
+          0.0,
+          -0.0
+        ]
+      }
+    }
+  ],
+  "collectibles": [
+    {
+      "name": "Je",
+      "item_type": "lore",
+      "item_id": "cave_page",
+      "texture": "tex_sol",
+      "position": [
+        0.0,
+        0.0,
+        -24.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "value": 1
+    }
+  ]
+}

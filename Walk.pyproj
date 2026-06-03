@@ -23,10 +23,16 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="camera.py" />
+    <Compile Include="core\coin_hud.py" />
+    <Compile Include="core\collectible.py" />
     <Compile Include="core\dialog_popup.py" />
     <Compile Include="core\font_renderer.py" />
+    <Compile Include="core\game_objects.py" />
+    <Compile Include="core\grid_transition.py" />
     <Compile Include="core\inputs.py" />
+    <Compile Include="core\inventory.py" />
     <Compile Include="core\mesh_loader.py" />
+    <Compile Include="core\npc.py" />
     <Compile Include="core\sprite_animator.py" />
     <Compile Include="core\texture_loader.py" />
     <Compile Include="core\trigger_box.py" />
@@ -47,11 +53,13 @@
   </ItemGroup>
   <ItemGroup>
     <Folder Include="assets\" />
+    <Folder Include="assets\dialogues\" />
     <Folder Include="assets\textures\" />
     <Folder Include="core\" />
     <Folder Include="shaders\" />
   </ItemGroup>
   <ItemGroup>
+    <Content Include="assets\dialogues\npc_tool.json" />
     <Content Include="scene.json" />
     <Content Include="shaders\main_fsh.glsl" />
     <Content Include="shaders\main_vsh.glsl" />

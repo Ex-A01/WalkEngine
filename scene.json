@@ -1,55 +1,110 @@
 {
-    "comment": "Format de scene retro pour WalkingSim. Positions en [X, Y, Z]",
     "textures": {
         "tex_sol": "assets/textures/ground.png",
         "tex_arbre": "assets/textures/tree_billboard.png",
-        "tex_monstre": "assets/textures/monster_billboard.png"
+        "tex_monstre": "assets/textures/monster_billboard.png",
+        "tex_player": "assets/textures/player.png",
+        "tex_piece": "assets/textures/piece_billboard.png",
+        "tex_page": "assets/textures/page_billboard.png",
+        "tex_cle": "assets/textures/key_billboard.png"
     },
     "meshes": {
         "mesh_sol": "assets/models/ground.obj"
     },
     "entities": [
         {
-            "name": "Sol de la plaine",
+            "name": "Game_Entity",
             "type": "static",
+            "position": [
+                0.0,
+                0.0,
+                -0.0
+            ],
+            "scale": [
+                5.0,
+                1.0,
+                5.0
+            ],
+            "rotation": [
+                0.0,
+                0.0,
+                -0.0
+            ],
             "mesh": "mesh_sol",
             "texture": "tex_sol",
-            "position": [ 0.0, 0.0, 0.0 ],
-            "rotation": [ 0.0, 10.0, 0.0 ],
-            "scale": [ 10.0, 1.0, 10.0 ],
             "is_vegetation": false
         },
         {
-            "name": "Arbre Retro 1",
-            "type": "billboard",
-            "texture": "tex_arbre",
-            "position": [ 2.0, 1.0, -4.0 ],
-            "scale": [ 1.5, 2.0, 1.0 ]
-        },
-        {
-            "name": "Arbre Retro 2",
-            "type": "billboard",
-            "texture": "tex_arbre",
-            "position": [ -3.0, 1.0, -3.0 ],
-            "scale": [ 1.5, 2.0, 1.0 ]
-        },
-        {
-            "name": "Creature Mysterieuse",
-            "type": "billboard",
-            "texture": "tex_monstre",
-            "position": [ 0.0, 0.8, -8.0 ],
-            "scale": [ 1.2, 1.6, 1.0 ]
+            "name": "Game_Entity.002",
+            "type": "static",
+            "position": [
+                10.0,
+                0.0,
+                -0.0
+            ],
+            "scale": [
+                5.0,
+                1.0,
+                5.0
+            ],
+            "rotation": [
+                0.0,
+                0.0,
+                -0.0
+            ],
+            "mesh": "mesh_sol",
+            "texture": "tex_sol",
+            "is_vegetation": false
         }
     ],
     "triggers": [
         {
-            "name": "Trigger_Zone_Monstre",
-            "position": [ 0.0, 0.5, -8.0 ],
-            "scale": [ 6.0, 2.0, 6.0 ],
+            "name": "Game_Entity.001",
+            "position": [
+                10.0,
+                2.0,
+                -0.0
+            ],
+            "scale": [
+                10.0,
+                5.0,
+                10.0
+            ],
             "camera_settings": {
                 "type": "fixed",
-                "position": [ 4.0, 5.0, -15.0 ]
+                "position": [
+                    14.748,
+                    3.013,
+                    0.266
+                ]
             }
+        }
+    ],
+    "collectibles": [
+        {
+            "name": "Piece Etrange",
+            "item_type": "piece",
+            "item_id": "piece_plaine_01",
+            "texture": "tex_piece",
+            "position": [ 3.0, 0.5, -2.0 ],
+            "scale": [ 0.5, 0.5, 1.0 ],
+            "value": 1
+        },
+        {
+            "name": "Page dechiree (1/20)",
+            "item_type": "lore",
+            "item_id": "lore_page_01",
+            "texture": "tex_page",
+            "position": [ -4.0, 0.5, -5.0 ],
+            "scale": [ 0.6, 0.8, 1.0 ]
+        },
+        {
+            "name": "Cle du Dessinateur",
+            "item_type": "progression",
+            "item_id": "key_drawer",
+            "texture": "tex_cle",
+            "position": [ 0.0, 0.5, -7.5 ],
+            "scale": [ 0.7, 0.7, 1.0 ]
         }
     ]
 }

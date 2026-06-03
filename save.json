@@ -1,0 +1,20 @@
+{
+  "current_scene": "cave.json",
+  "player_position": [
+    -0.00538341472645608,
+    0.0,
+    -20.39038934575022
+  ],
+  "inventory": {
+    "pieces": 1,
+    "lore_pages": [
+      "page1",
+      "cave_page"
+    ],
+    "progression_items": [],
+    "collected_ids": [
+      "cave_page",
+      "page1"
+    ]
+  }
+}

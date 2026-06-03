@@ -1,17 +1,19 @@
 import pyrr
 
 class TriggerBox:
-    def __init__(self, name, position, scale, camera_settings):
+    def __init__(self, name, position, scale, camera_settings, level_settings=None):
         """
-        name : Nom de la zone (ex: "Zone_Maison")
+        name : Nom de la zone
         position : Centre de la bote [X, Y, Z]
-        scale : Taille de la bote [Largeur_X, Hauteur_Y, Profondeur_Z]
-        camera_settings : Dictionnaire contenant les rglages de la camra pour cette zone
+        scale : Taille de la bote [X, Y, Z]
+        camera_settings : Rglages de la camra pour cette zone
+        level_settings : Rglages d'inter-connectivit des niveaux (target_scene, target_spawn_pos)
         """
         self.name = name
         self.position = pyrr.Vector3(position)
         self.scale = pyrr.Vector3(scale)
         self.camera_settings = camera_settings
+        self.level_settings = level_settings if level_settings else {}
         self.is_player_inside = False
 
     def check_collision(self, player_pos) -> bool:
