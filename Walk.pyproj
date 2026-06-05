@@ -22,7 +22,9 @@
     <EnableUnmanagedDebugging>false</EnableUnmanagedDebugging>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="build.py" />
     <Compile Include="camera.py" />
+    <Compile Include="core\audio_manager.py" />
     <Compile Include="core\coin_hud.py" />
     <Compile Include="core\collectible.py" />
     <Compile Include="core\dialog_popup.py" />
@@ -56,13 +58,10 @@
     <Folder Include="assets\dialogues\" />
     <Folder Include="assets\textures\" />
     <Folder Include="core\" />
-    <Folder Include="shaders\" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="assets\dialogues\npc_tool.json" />
     <Content Include="scene.json" />
-    <Content Include="shaders\main_fsh.glsl" />
-    <Content Include="shaders\main_vsh.glsl" />
   </ItemGroup>
   <Import Project="$(MSBuildExtensionsPath32)\Microsoft\VisualStudio\v$(VisualStudioVersion)\Python Tools\Microsoft.PythonTools.targets" />
   <!-- Uncomment the CoreCompile target to enable the Build command in

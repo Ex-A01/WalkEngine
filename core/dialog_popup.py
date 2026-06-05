@@ -1,3 +1,4 @@
+# core/dialog_popup.py
 import numpy as np
 import pyrr
 import math
@@ -24,6 +25,9 @@ class DialogPopup:
         self.timer = 0.0
         self.chars_per_second = 60.0
         self.is_finished = False
+        
+        # Registre pour jouer un son par lettre rvle
+        self.last_char_count = 0
         
         self._calculate_dynamic_size(font_renderer)
 
@@ -58,18 +62,34 @@ class DialogPopup:
         if self.style.height < min_box_height:
             self.style.height = min_box_height
 
-    def update(self, delta_time):
+    def update(self, delta_time, engine=None):
         self.timer += delta_time
-        clean_text_len = len(self.text.replace('{', '').replace('}', ''))
-        if int(self.timer * self.chars_per_second) >= clean_text_len:
+        
+        # Filtre les balises {} pour calculer prcisment l'avancement des lettres
+        clean_text = self.text.replace('{', '').replace('}', '')
+        clean_text_len = len(clean_text)
+        
+        current_visible_chars = min(clean_text_len, int(self.timer * self.chars_per_second))
+        
+        # --- LOGIQUE TYPEWRITER TICK SOUND ---
+        if current_visible_chars > self.last_char_count:
+            # On vrifie que la lettre rvle n'est pas un espace vide
+            new_letters = clean_text[self.last_char_count:current_visible_chars]
+            if any(char not in [' ', '\n', '\t', '\r'] for char in new_letters):
+                if engine and hasattr(engine, "audio_manager") and engine.audio_manager:
+                    # Joue le petit clic d'criture retro avec pitch et volume ajusts
+                    engine.audio_manager.play_sfx("text_tick", randomize_pitch=True, volume=0.35)
+                    
+            self.last_char_count = current_visible_chars
+            
+        if current_visible_chars >= clean_text_len:
             self.is_finished = True
 
     def draw(self, ui_box_program, text_program, font_renderer, screen_w, screen_h, global_time):
-        # --- 1. RENDU DU RECTANGLE DE FOND (QUAD UNIQUE DE TOUTE LA BOTE) ---
+        # --- 1. RENDU DU RECTANGLE DE FOND ---
         x0, x1 = self.style.x, self.style.x + self.style.width
         y0, y1 = self.style.y, self.style.y + self.style.height
         
-        # Un simple rectangle de 2 triangles couvrant toute la surface
         box_vertices = np.array([
             x0, y0, 0.0, 0.0,
             x1, y0, 1.0, 0.0,
@@ -86,11 +106,9 @@ class DialogPopup:
                 (vbo, '2f 2f', 'in_vert', 'in_uv')
             ])
             
-            # Calcul de la matrice cran pour le fond
             proj2d = pyrr.matrix44.create_orthogonal_projection(0, screen_w, 0, screen_h, -1, 1, dtype='f4')
             ui_box_program['u_proj2d'].write(proj2d)
             
-            # Envoi des paramtres uniformes pour le calcul mathmatique des fragments
             ui_box_program['u_box_pos'].value = (self.style.x, self.style.y)
             ui_box_program['u_box_size'].value = (self.style.width, self.style.height)
             ui_box_program['u_corner_size'].value = float(self.style.corner_size)

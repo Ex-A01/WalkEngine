@@ -1,10 +1,10 @@
 bl_info = {
     "name": "Walk Engine Scene Exporter",
     "author": "Killian & Gemini",
-    "version": (2, 0),
+    "version": (2, 2),
     "blender": (4, 5, 0),
     "location": "View3D > Sidebar (Touche N) > Walk Engine",
-    "description": "diteur de scne, Gestionnaire d'Assets et Moteur de Prvisualisation Temps Rel",
+    "description": "diteur de scne, Gestionnaire d'Assets, d'Ambiances et Moteur de Prvisualisation Temps Rel",
     "category": "Import-Export",
 }
 
@@ -34,7 +34,7 @@ _circle_batch = None
 # =========================================================================
 
 def load_obj_preview(filepath):
-    """Parseur lger d'OBJ pour extraire les sommets et indices de faces (triangulation de base)"""
+    """Parseur lger d'OBJ pour extraire les sommets et indices de faces"""
     if not os.path.exists(filepath):
         return None, None
     vertices = []
@@ -56,7 +56,7 @@ def load_obj_preview(filepath):
                         idx_str = p.split('/')[0]
                         if idx_str:
                             face_verts.append(int(idx_str) - 1)
-                    # Triangulation simple fan du polygone
+                    # Triangulation simple du polygone
                     for idx in range(1, len(face_verts) - 1):
                         indices.append(face_verts[0])
                         indices.append(face_verts[idx])
@@ -78,12 +78,12 @@ def get_cube_batches(shader):
             (-0.5, -0.5, 0.5), (0.5, -0.5, 0.5), (0.5, 0.5, 0.5), (-0.5, 0.5, 0.5)
         ]
         idxs = [
-            0, 1, 2, 2, 3, 0, # Bottom
-            4, 5, 6, 6, 7, 4, # Top
-            0, 1, 5, 5, 4, 0, # Front
-            1, 2, 6, 6, 5, 1, # Right
-            2, 3, 7, 7, 6, 2, # Back
-            3, 0, 4, 4, 7, 3  # Left
+            0, 1, 2, 2, 3, 0, # Bas
+            4, 5, 6, 6, 7, 4, # Haut
+            0, 1, 5, 5, 4, 0, # Face
+            1, 2, 6, 6, 5, 1, # Droite
+            2, 3, 7, 7, 6, 2, # Arrire
+            3, 0, 4, 4, 7, 3  # Gauche
         ]
         _cube_batch_tris = batch_for_shader(shader, 'TRIS', {"pos": verts}, indices=idxs)
         
@@ -128,7 +128,6 @@ def get_circle_batch(shader):
 
 def draw_callback_3d(self, context):
     """Ressource OpenGL appele en temps rel par le Viewport de Blender"""
-    # Rcupration scurise de la scne active pour viter les instabilits de contextes restreints
     scene = bpy.context.scene if bpy.context.scene else (bpy.data.scenes[0] if bpy.data.scenes else None)
     if not scene or not scene.walk_show_previews:
         return
@@ -142,7 +141,6 @@ def draw_callback_3d(self, context):
             print(f"[Walk Engine] Impossible de charger le shader de preview : {e}")
             return
         
-    # Paramtres d'tat OpenGL
     gpu.state.depth_test_set('LESS_EQUAL')
     gpu.state.blend_set('ALPHA')
     
@@ -172,7 +170,6 @@ def draw_callback_3d(self, context):
                     gpu.matrix.push()
                     gpu.matrix.multiply_matrix(obj.matrix_world)
                     
-                    # Liaison du shader et affectation de la matrice MVP (Requis sous Blender 4.x+)
                     shader_uniform.bind()
                     matrix_mvp = gpu.matrix.get_projection_matrix() @ gpu.matrix.get_model_view_matrix()
                     try:
@@ -180,11 +177,9 @@ def draw_callback_3d(self, context):
                     except:
                         pass
                     
-                    # Rendu faces (bleu transparent)
                     shader_uniform.uniform_float("color", (0.4, 0.5, 0.7, 0.2))
                     batches["tris"].draw(shader_uniform)
                     
-                    # Rendu fil de fer (bleu vif)
                     shader_uniform.uniform_float("color", (0.0, 0.6, 1.0, 0.8))
                     gpu.state.line_width_set(1.5)
                     batches["lines"].draw(shader_uniform)
@@ -197,7 +192,6 @@ def draw_callback_3d(self, context):
                 gpu.matrix.push()
                 gpu.matrix.multiply_matrix(obj.matrix_world)
                 
-                # Liaison du shader et affectation de la matrice MVP
                 shader_uniform.bind()
                 matrix_mvp = gpu.matrix.get_projection_matrix() @ gpu.matrix.get_model_view_matrix()
                 try:
@@ -205,24 +199,43 @@ def draw_callback_3d(self, context):
                 except:
                     pass
                 
-                # Rendu du plan (vert transparent)
                 shader_uniform.uniform_float("color", (0.2, 0.8, 0.4, 0.15))
                 tris.draw(shader_uniform)
                 
-                # Contour (vert vif)
                 shader_uniform.uniform_float("color", (0.0, 1.0, 0.4, 0.8))
                 gpu.state.line_width_set(1.5)
                 lines.draw(shader_uniform)
                 
                 gpu.matrix.pop()
+
+            # --- 3. RENDU DES PNJ / NPC (Magenta rtro pour les distinguer) ---
+            elif props.obj_type == 'npc':
+                tris, lines = get_quad_batches(shader_uniform)
+                gpu.matrix.push()
+                gpu.matrix.multiply_matrix(obj.matrix_world)
                 
-            # --- 3. RENDU DES TRIGGERS (Botes orange translucides) ---
+                shader_uniform.bind()
+                matrix_mvp = gpu.matrix.get_projection_matrix() @ gpu.matrix.get_model_view_matrix()
+                try:
+                    shader_uniform.uniform_matrix("ModelViewProjectionMatrix", matrix_mvp)
+                except:
+                    pass
+                
+                shader_uniform.uniform_float("color", (0.8, 0.1, 0.8, 0.2)) # Violet translucide
+                tris.draw(shader_uniform)
+                
+                shader_uniform.uniform_float("color", (1.0, 0.0, 1.0, 0.85)) # Magenta vif
+                gpu.state.line_width_set(2.0)
+                lines.draw(shader_uniform)
+                
+                gpu.matrix.pop()
+                
+            # --- 4. RENDU DES TRIGGERS (Botes orange translucides) ---
             elif props.obj_type == 'trigger':
                 tris, lines = get_cube_batches(shader_uniform)
                 gpu.matrix.push()
                 gpu.matrix.multiply_matrix(obj.matrix_world)
                 
-                # Liaison du shader et affectation de la matrice MVP
                 shader_uniform.bind()
                 matrix_mvp = gpu.matrix.get_projection_matrix() @ gpu.matrix.get_model_view_matrix()
                 try:
@@ -239,14 +252,12 @@ def draw_callback_3d(self, context):
                 
                 gpu.matrix.pop()
                 
-            # --- 4. RENDU DES COLLECTIBLES (Cercle de dtection dor) ---
+            # --- 5. RENDU DES COLLECTIBLES (Cercle de dtection d'or) ---
             elif props.obj_type == 'collectible':
                 circle = get_circle_batch(shader_uniform)
                 gpu.matrix.push()
                 
-                # On applique la matrice globale, mais on ignore l'chelle Z de l'Empty Blender 
-                # pour dessiner un vrai cercle horizontal parfait bas sur le rayon de collision
-                trigger_radius = 1.0 # Rayon de dtection fixe par dfaut
+                trigger_radius = 1.0
                 pos_only_mat = obj.matrix_world.translation
                 scale_mat = mathutils.Matrix.Scale(trigger_radius, 4, (1.0, 0.0, 1.0))
                 trans_mat = mathutils.Matrix.Translation(pos_only_mat)
@@ -254,7 +265,6 @@ def draw_callback_3d(self, context):
                 
                 gpu.matrix.multiply_matrix(final_mat)
                 
-                # Liaison du shader et affectation de la matrice MVP
                 shader_uniform.bind()
                 matrix_mvp = gpu.matrix.get_projection_matrix() @ gpu.matrix.get_model_view_matrix()
                 try:
@@ -262,14 +272,12 @@ def draw_callback_3d(self, context):
                 except:
                     pass
                 
-                # Trace du disque au sol (or)
                 shader_uniform.uniform_float("color", (1.0, 0.85, 0.0, 0.9))
                 gpu.state.line_width_set(2.0)
                 circle.draw(shader_uniform)
                 
                 gpu.matrix.pop()
         except Exception:
-            # Scurit pour viter de planter le viewport de Blender en cas de modification en cours
             pass
 
 # =========================================================================
@@ -289,7 +297,7 @@ def clean_relative_path(path_to_convert, base_dir):
         return abs_path.replace("\\", "/")
 
 # =========================================================================
-# 1. DFINITION DES PROPRITS ET LISTES DYNAMIQUES (ASSETS MANAGER)
+# 1. DFINITION DES PROPRITS ET LISTES DYNAMIQUES
 # =========================================================================
 
 class WalkEngineTextureItem(bpy.types.PropertyGroup):
@@ -318,13 +326,35 @@ class WalkEngineMeshItem(bpy.types.PropertyGroup):
         subtype='FILE_PATH'
     )
 
+# --- NOUVEAU : ENREGISTREMENT DES COUCHES D'AMBIANCE DE LA SCNE ---
+class WalkEngineAmbienceItem(bpy.types.PropertyGroup):
+    key: bpy.props.StringProperty(
+        name="Nom de la Piste",
+        description="Nom d'identification du Stem (ex: bass, bell, synth)",
+        default="bass"
+    )
+    path: bpy.props.StringProperty(
+        name="Fichier Audio (.wav)",
+        description="Chemin relatif vers le fichier son",
+        default="assets/audio/BassLoop.wav",
+        subtype='FILE_PATH'
+    )
+    volume: bpy.props.FloatProperty(
+        name="Volume initial",
+        description="Volume cible au chargement de la scne",
+        default=0.8,
+        min=0.0,
+        max=1.0
+    )
+
 class WalkEngineProperties(bpy.types.PropertyGroup):
     obj_type: bpy.props.EnumProperty(
         name="Type d'Entit",
-        description="Dfinit si l'objet est un mesh 3D, un sprite, un volume de dtection ou un objet  ramasser",
+        description="Dfinit si l'objet est un mesh 3D, un sprite, un volume de dtection, un PNJ ou un objet  ramasser",
         items=[
             ('static', "Static Mesh (Dcors 3D)", "Un modle 3D classique charg depuis un .obj"),
             ('billboard', "Billboard (Sprite 2D)", "Un lment 2D dynamique face camra"),
+            ('npc', "NPC (Personnage interactif)", "Un personnage interactif avec bote de dialogue et options sonores"),
             ('trigger', "Trigger Box (Zone)", "Une zone de dtection invisible pour la camra ou les scripts"),
             ('collectible', "Collectible (Objet)", "Un objet interactif (pice, page de lore, cl...)")
         ],
@@ -345,8 +375,24 @@ class WalkEngineProperties(bpy.types.PropertyGroup):
     
     is_vegetation: bpy.props.BoolProperty(
         name="Vgtation (Vent)",
-        description="Active l'effet de distorsion sinusoidale du vent dans le shader",
+        description="Active l'effet de distorsion sinusodale du vent dans le shader",
         default=False
+    )
+
+    # --- PROPRITS SPCIFIQUES AUX PNJ (NPC) ---
+    dialogue_file: bpy.props.StringProperty(
+        name="Fichier Dialogue",
+        description="Chemin relatif vers le script JSON de dialogue",
+        default="assets/dialogues/npc_tool.json",
+        subtype='FILE_PATH'
+    )
+    
+    duck_ambience_factor: bpy.props.FloatProperty(
+        name="Attnuation Musique",
+        description="Facteur d'attnuation du volume musical pendant le dialogue (0.3 = 30% du volume d'origine)",
+        default=0.3,
+        min=0.0,
+        max=1.0
     )
     
     # --- PROPRITS SPCIFIQUES AUX COLLECTIBLES ---
@@ -417,7 +463,6 @@ class WalkEngineProperties(bpy.types.PropertyGroup):
 # =========================================================================
 
 class WALK_OT_reload_previews(bpy.types.Operator):
-    """Recharge et parse l'ensemble des fichiers .obj lis du dictionnaire d'assets"""
     bl_idname = "walk.reload_previews"
     bl_label = "Recharger les Prvisualisations"
     
@@ -487,6 +532,22 @@ class WALK_OT_remove_mesh(bpy.types.Operator):
         context.scene.walk_meshes.remove(self.index)
         return {'FINISHED'}
 
+# --- NOUVEAUX OPRATEURS POUR LES PISTES D'AMBIANCE ---
+class WALK_OT_add_ambience(bpy.types.Operator):
+    bl_idname = "walk.add_ambience"
+    bl_label = "Ajouter une Piste d'ambiance"
+    def execute(self, context):
+        context.scene.walk_ambience.add()
+        return {'FINISHED'}
+
+class WALK_OT_remove_ambience(bpy.types.Operator):
+    bl_idname = "walk.remove_ambience"
+    bl_label = "Supprimer la Piste d'ambiance"
+    index: bpy.props.IntProperty()
+    def execute(self, context):
+        context.scene.walk_ambience.remove(self.index)
+        return {'FINISHED'}
+
 class WALK_OT_create_marker(bpy.types.Operator):
     bl_idname = "walk.create_marker"
     bl_label = "Crer une Entit Jeu"
@@ -498,7 +559,6 @@ class WALK_OT_create_marker(bpy.types.Operator):
         obj.walk_props.obj_type = 'static'
         obj.walk_props.texture_key = "tex_sol"
         return {'FINISHED'}
-
 
 class WALK_OT_export_scene(bpy.types.Operator):
     bl_idname = "walk.export_scene"
@@ -521,11 +581,13 @@ class WALK_OT_export_scene(bpy.types.Operator):
         scene_data = {
             "textures": {},
             "meshes": {},
+            "ambience": {}, # --- NOUVEAU : REOIT LES PARAMTRES AUDIO ---
             "entities": [],
             "triggers": [],
             "collectibles": []
         }
         
+        # Sauvegarde des dictionnaires de textures et modles
         for item in scene.walk_textures:
             if item.key.strip():
                 scene_data["textures"][item.key.strip()] = clean_relative_path(item.path, base_dir)
@@ -533,6 +595,14 @@ class WALK_OT_export_scene(bpy.types.Operator):
         for item in scene.walk_meshes:
             if item.key.strip():
                 scene_data["meshes"][item.key.strip()] = clean_relative_path(item.path, base_dir)
+        
+        # --- EXPORTATION DES COUCHES D'AMBIANCE DE LA SCNE ---
+        for item in scene.walk_ambience:
+            if item.key.strip():
+                scene_data["ambience"][item.key.strip()] = {
+                    "path": clean_relative_path(item.path, base_dir),
+                    "volume": round(item.volume, 2)
+                }
         
         count_entities = 0
         count_triggers = 0
@@ -609,6 +679,10 @@ class WALK_OT_export_scene(bpy.types.Operator):
                     entity_data["is_vegetation"] = props.is_vegetation
                 elif props.obj_type == "billboard":
                     entity_data["texture"] = props.texture_key
+                elif props.obj_type == "npc":
+                    entity_data["texture"] = props.texture_key
+                    entity_data["dialogue_file"] = clean_relative_path(props.dialogue_file, base_dir)
+                    entity_data["duck_ambience_factor"] = round(props.duck_ambience_factor, 2)
                     
                 scene_data["entities"].append(entity_data)
                 count_entities += 1
@@ -616,7 +690,7 @@ class WALK_OT_export_scene(bpy.types.Operator):
         try:
             with open(target_path, 'w', encoding='utf-8') as f:
                 json.dump(scene_data, f, indent=2, ensure_ascii=False)
-            self.report({'INFO'}, f"Export russi ! {count_entities} entits, {count_triggers} triggers et {count_collectibles} objets sauvs.")
+            self.report({'INFO'}, f"Export russi ! {count_entities} entits, {count_triggers} triggers, {count_collectibles} objets et {len(scene_data['ambience'])} boucles sonores sauves.")
         except Exception as e:
             self.report({'ERROR'}, f"Impossible d'crire le fichier : {str(e)}")
             return {'CANCELLED'}
@@ -644,13 +718,24 @@ class WALK_PT_sidebar_panel(bpy.types.Panel):
         box.label(text="Configuration Globale", icon='TOOL_SETTINGS')
         box.prop(scene, "walk_export_path", text="")
         
-        # Options de prvisualisation
         row = box.row()
         row.prop(scene, "walk_show_previews")
         row.operator("walk.reload_previews", icon='FILE_REFRESH')
         box.operator("walk.export_scene", icon='FILE_TICK')
+
+        # --- NOUVEAU : GESTION DES COUCHES D'AMBIANCE DE LA SCNE ---
+        box = layout.box()
+        box.label(text="Mixeur d'Ambiance de Scne", icon='SOUND')
+        for i, item in enumerate(scene.walk_ambience):
+            row = box.row(align=True)
+            row.prop(item, "key", text="")
+            row.prop(item, "path", text="")
+            row.prop(item, "volume", text="Vol")
+            op = row.operator("walk.remove_ambience", text="", icon='TRASH')
+            op.index = i
+        box.operator("walk.add_ambience", text="Ajouter une Couche Audio (Loop)", icon='ADD')
         
-        # --- GESTIONNAIRE D'ASSETS DYNAMIQUE (TEXTURES) ---
+        # --- TEXTURES ---
         box = layout.box()
         box.label(text="Dictionnaire des Textures", icon='TEXTURE')
         for i, item in enumerate(scene.walk_textures):
@@ -661,7 +746,7 @@ class WALK_PT_sidebar_panel(bpy.types.Panel):
             op.index = i
         box.operator("walk.add_texture", text="Enregistrer une Texture", icon='ADD')
         
-        # --- GESTIONNAIRE D'ASSETS DYNAMIQUE (MAILLAGES 3D) ---
+        # --- MAILLAGES ---
         box = layout.box()
         box.label(text="Dictionnaire des Maillages (.obj)", icon='MATERIAL')
         for i, item in enumerate(scene.walk_meshes):
@@ -674,7 +759,7 @@ class WALK_PT_sidebar_panel(bpy.types.Panel):
         
         layout.separator()
         
-        # --- BLOC CREATION ---
+        # --- BLOC CRATION ---
         box = layout.box()
         box.label(text="Cration", icon='ADD')
         box.operator("walk.create_marker", icon='ADD')
@@ -697,6 +782,16 @@ class WALK_PT_sidebar_panel(bpy.types.Panel):
             elif props.obj_type == 'billboard':
                 box.prop(props, "texture_key", icon='TEXTURE')
                 box.label(text="Sprite Face-Camra activ", icon='SCENE')
+
+            elif props.obj_type == 'npc':
+                box.label(text="Configuration du PNJ", icon='USER')
+                box.prop(props, "texture_key", icon='TEXTURE')
+                box.prop(props, "dialogue_file")
+                
+                box.separator()
+                # Correction de l'erreur d'icne non-existante 'VOLUME_DOWN' en la remplaant par 'SOUND'
+                box.label(text="Attnuation de la Musique d'ambiance :", icon='SOUND')
+                box.prop(props, "duck_ambience_factor", slider=True)
                 
             elif props.obj_type == 'collectible':
                 box.label(text="Paramtres du Collectible :", icon='PACKAGE')
@@ -728,11 +823,14 @@ class WALK_PT_sidebar_panel(bpy.types.Panel):
 classes = (
     WalkEngineTextureItem,
     WalkEngineMeshItem,
+    WalkEngineAmbienceItem, # --- REQUIS ---
     WalkEngineProperties,
     WALK_OT_add_texture,
     WALK_OT_remove_texture,
     WALK_OT_add_mesh,
     WALK_OT_remove_mesh,
+    WALK_OT_add_ambience, # --- REQUIS ---
+    WALK_OT_remove_ambience, # --- REQUIS ---
     WALK_OT_create_marker,
     WALK_OT_reload_previews,
     WALK_OT_export_scene,
@@ -746,20 +844,19 @@ def register():
     bpy.types.Object.walk_props = bpy.props.PointerProperty(type=WalkEngineProperties)
     bpy.types.Scene.walk_export_path = bpy.props.StringProperty(
         name="Fichier JSON Cible",
-        description="Chemin absolu ou relatif (commenant par //) vers le fichier de niveau de ton jeu",
+        description="Chemin vers le fichier de niveau",
         default="//scene.json",
         subtype='FILE_PATH'
     )
-    # Dclaration du commutateur de preview
     bpy.types.Scene.walk_show_previews = bpy.props.BoolProperty(
         name="Afficher previews",
-        description="Affiche les modles 3D et zones de dtection directement dans l'diteur de Blender",
+        description="Affiche les modles dans le viewport",
         default=True
     )
     bpy.types.Scene.walk_textures = bpy.props.CollectionProperty(type=WalkEngineTextureItem)
     bpy.types.Scene.walk_meshes = bpy.props.CollectionProperty(type=WalkEngineMeshItem)
+    bpy.types.Scene.walk_ambience = bpy.props.CollectionProperty(type=WalkEngineAmbienceItem) # --- ENREGISTR ---
     
-    # Enregistrement du draw handler 3D
     _draw_handle = bpy.types.SpaceView3D.draw_handler_add(draw_callback_3d, (None, None), 'WINDOW', 'POST_VIEW')
 
 def unregister():
@@ -770,7 +867,6 @@ def unregister():
         except RuntimeError:
             pass
             
-    # Retrait du draw handler 3D
     if _draw_handle is not None:
         bpy.types.SpaceView3D.draw_handler_remove(_draw_handle, 'WINDOW')
         _draw_handle = None
@@ -785,6 +881,8 @@ def unregister():
         del bpy.types.Scene.walk_textures
     if hasattr(bpy.types.Scene, "walk_meshes"):
         del bpy.types.Scene.walk_meshes
+    if hasattr(bpy.types.Scene, "walk_ambience"):
+        del bpy.types.Scene.walk_ambience
 
 if __name__ == "__main__":
     register()

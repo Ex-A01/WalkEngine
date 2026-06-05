@@ -1,0 +1,18 @@
+{
+  "current_scene": "scene2.json",
+  "player_position": [
+    5.128449546640985,
+    0.0,
+    -9.303121439665754
+  ],
+  "inventory": {
+    "pieces": 2,
+    "lore_pages": [
+      "page1"
+    ],
+    "progression_items": [],
+    "collected_ids": [
+      "page1"
+    ]
+  }
+}

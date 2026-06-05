@@ -48,6 +48,8 @@ class Collectible:
             inventory.add_pieces(self.value)
             # 2. On envoie l'animation au HUD des pices
             coin_hud.trigger_collect(inventory.pieces, self.value)
+            # Lors du ramassage russi d'une pice :
+            engine.audio_manager.play_sfx("collect_coin", randomize_pitch=True, volume=1.0)
             
         else:
             # Comportement d'origine prserv pour les objets majeurs (Pages, Cls...)

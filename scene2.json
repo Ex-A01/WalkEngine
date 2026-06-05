@@ -4,524 +4,548 @@
         "tex_arbre": "assets/textures/tree_billboard.png",
         "tex_piece": "assets/textures/piece_billboard.png",
         "tex_page": "assets/textures/page_billboard.png",
-        "tex_monstre": "assets/textures/monster_billboard.png"
+        "tex_npc": "assets/textures/monster_billboard.png"
     },
-  "meshes": {
-    "mesh_treeD": "assets/models/tree.obj",
-    "mesh_sol": "assets/models/ground.obj"
-  },
-  "entities": [
-    {
-      "name": "Game_Entity",
-      "type": "static",
-      "position": [
-        0.0,
-        0.0,
-        -0.0
-      ],
-      "scale": [
-        5.0,
-        1.0,
-        5.0
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        -0.0
-      ],
-      "mesh": "mesh_sol",
-      "texture": "tex_sol",
-      "is_vegetation": false
+    "meshes": {
+        "mesh_treeD": "assets/models/tree.obj",
+        "mesh_sol": "assets/models/ground.obj"
     },
-    {
-      "name": "Game_Entity.001",
-      "type": "static",
-      "position": [
-        5.0,
-        0.0,
-        -0.0
-      ],
-      "scale": [
-        5.0,
-        1.0,
-        5.0
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        -0.0
-      ],
-      "mesh": "mesh_sol",
-      "texture": "tex_sol",
-      "is_vegetation": false
+    "ambience": {
+        "bass": {
+            "path": "assets/audio/BassLoop.wav",
+            "volume": 0.8
+        },
+        "bell": {
+            "path": "assets/audio/BellLoop.wav",
+            "volume": 0.0
+        }
     },
-    {
-      "name": "Game_Entity.002",
-      "type": "static",
-      "position": [
-        0.0,
-        0.0,
-        5.0
-      ],
-      "scale": [
-        5.0,
-        1.0,
-        5.0
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        -0.0
-      ],
-      "mesh": "mesh_sol",
-      "texture": "tex_sol",
-      "is_vegetation": false
-    },
-    {
-      "name": "Game_Entity.003",
-      "type": "static",
-      "position": [
-        0.0,
-        0.0,
-        10.0
-      ],
-      "scale": [
-        5.0,
-        1.0,
-        5.0
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        -0.0
-      ],
-      "mesh": "mesh_sol",
-      "texture": "tex_sol",
-      "is_vegetation": false
-    },
-    {
-      "name": "Game_Entity.004",
-      "type": "static",
-      "position": [
-        10.0,
-        0.0,
-        -0.0
-      ],
-      "scale": [
-        5.0,
-        1.0,
-        5.0
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        -0.0
-      ],
-      "mesh": "mesh_sol",
-      "texture": "tex_sol",
-      "is_vegetation": false
-    },
-    {
-      "name": "Game_Entity.005",
-      "type": "static",
-      "position": [
-        10.0,
-        0.0,
-        5.0
-      ],
-      "scale": [
-        5.0,
-        1.0,
-        5.0
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        -0.0
-      ],
-      "mesh": "mesh_sol",
-      "texture": "tex_sol",
-      "is_vegetation": false
-    },
-    {
-      "name": "Game_Entity.006",
-      "type": "static",
-      "position": [
-        5.0,
-        0.0,
-        10.0
-      ],
-      "scale": [
-        5.0,
-        1.0,
-        5.0
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        -0.0
-      ],
-      "mesh": "mesh_sol",
-      "texture": "tex_sol",
-      "is_vegetation": false
-    },
-    {
-      "name": "Game_Entity.007",
-      "type": "static",
-      "position": [
-        10.0,
-        0.0,
-        10.0
-      ],
-      "scale": [
-        5.0,
-        1.0,
-        5.0
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        -0.0
-      ],
-      "mesh": "mesh_sol",
-      "texture": "tex_sol",
-      "is_vegetation": false
-    },
-    {
-      "name": "Game_Entity.008",
-      "type": "static",
-      "position": [
-        5.0,
-        0.0,
-        -5.0
-      ],
-      "scale": [
-        5.0,
-        1.0,
-        5.0
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        -0.0
-      ],
-      "mesh": "mesh_sol",
-      "texture": "tex_sol",
-      "is_vegetation": false
-    },
-    {
-      "name": "Game_Entity.009",
-      "type": "static",
-      "position": [
-        5.0,
-        0.0,
-        -10.0
-      ],
-      "scale": [
-        5.0,
-        1.0,
-        5.0
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        -0.0
-      ],
-      "mesh": "mesh_sol",
-      "texture": "tex_sol",
-      "is_vegetation": false
-    },
-    {
-      "name": "Game_Entity.010",
-      "type": "static",
-      "position": [
-        -1.0,
-        0.0,
-        11.0
-      ],
-      "scale": [
-        1.0,
-        1.0,
-        1.0
-      ],
-      "rotation": [
-        0.0,
-        -25.0,
-        0.0
-      ],
-      "mesh": "mesh_treeD",
-      "texture": "tex_arbre",
-      "is_vegetation": true
-    },
-    {
-      "name": "Game_Entity.011",
-      "type": "static",
-      "position": [
-        9.0,
-        0.0,
-        3.0
-      ],
-      "scale": [
-        1.0,
-        1.0,
-        1.0
-      ],
-      "rotation": [
-        0.0,
-        -195.0,
-        0.0
-      ],
-      "mesh": "mesh_treeD",
-      "texture": "tex_arbre",
-      "is_vegetation": true
-    },
-    {
-      "name": "Game_Entity.012",
-      "type": "static",
-      "position": [
-        3.0,
-        0.0,
-        -6.0
-      ],
-      "scale": [
-        1.0,
-        1.0,
-        1.0
-      ],
-      "rotation": [
-        0.0,
-        65.0,
-        0.0
-      ],
-      "mesh": "mesh_treeD",
-      "texture": "tex_arbre",
-      "is_vegetation": true
-    },
-    {
-        "name": "Game_Entity.013",
-        "type": "static",
-        "position": [
-            7.0,
-            0.0,
-            -11.0
-        ],
-        "scale": [
-            1.0,
-            1.0,
-            1.0
-        ],
-        "rotation": [
-            0.0,
-            110.0,
-            0.0
-        ],
-        "mesh": "mesh_treeD",
-        "texture": "tex_arbre",
-        "is_vegetation": true
-    },
-    {
-        "name": "Outil Mysterieux",
-        "type": "npc",
-        "texture": "tex_monstre",
-        "position": [ 4.0, 0.0, -5.0 ],
-        "scale": [ 1.2, 1.6, 1.0 ],
-        "dialogue_file": "assets/dialogues/npc_tool.json"
-    }
-  ],
-  "triggers": [
-    {
-      "name": "trigger",
-      "position": [
-        5.0,
-        1.0,
-        5.0
-      ],
-      "scale": [
-        15.0,
-        3.0,
-        15.0
-      ],
-      "camera_settings": {
-        "type": "fixed",
-        "position": [
-          5.0,
-          1.5,
-          5.0
-        ]
-      },
-      "level_settings": {}
-    },
-    {
-      "name": "trigger.001",
-      "position": [
-        5.0,
-        1.0,
-        -7.5
-      ],
-      "scale": [
-        5.67,
-        3.0,
-        9.923
-      ],
-      "camera_settings": {
-        "type": "follow",
-        "position": [
-          0.0,
-          3.0,
-          5.0
-        ]
-      },
-      "level_settings": {}
-    },
-    {
-      "name": "trigger.002",
-      "position": [
-        5.0,
-        1.0,
-        -12.5
-      ],
-      "scale": [
-        5.67,
-        3.0,
-        0.992
-      ],
-      "camera_settings": {
-        "type": "follow",
-        "position": [
-          0.0,
-          3.0,
-          5.0
-        ]
-      },
-      "level_settings": {
-        "target_scene": "cave.json",
-        "target_spawn_pos": [
-          0.0,
-          0.0,
-          -0.0
-        ]
-      }
-    }
-  ],
-  "collectibles": [
-    {
-      "name": "piece",
-      "item_type": "piece",
-      "item_id": "1",
-      "texture": "tex_piece",
-      "position": [
-        3.0,
-        0.0,
-        -0.0
-      ],
-      "scale": [
-        1.0,
-        1.0,
-        1.0
-      ],
-      "value": 1
-    },
-    {
-      "name": "piece.001",
-      "item_type": "piece",
-      "item_id": "2",
-      "texture": "tex_piece",
-      "position": [
-        5.0,
-        0.0,
-        -0.0
-      ],
-      "scale": [
-        1.0,
-        1.0,
-        1.0
-      ],
-      "value": 1
-    },
-    {
-      "name": "piece.002",
-      "item_type": "piece",
-      "item_id": "3",
-      "texture": "tex_piece",
-      "position": [
-        7.0,
-        0.0,
-        -0.0
-      ],
-      "scale": [
-        1.0,
-        1.0,
-        1.0
-      ],
-      "value": 1
-    },
-    {
-      "name": "piece.003",
-      "item_type": "piece",
-      "item_id": "4",
-      "texture": "tex_piece",
-      "position": [
-        3.0,
-        0.0,
-        10.0
-      ],
-      "scale": [
-        1.0,
-        1.0,
-        1.0
-      ],
-      "value": 1
-    },
-    {
-      "name": "piece.004",
-      "item_type": "piece",
-      "item_id": "5",
-      "texture": "tex_piece",
-      "position": [
-        5.0,
-        0.0,
-        10.0
-      ],
-      "scale": [
-        1.0,
-        1.0,
-        1.0
-      ],
-      "value": 1
-    },
-    {
-      "name": "piece.005",
-      "item_type": "piece",
-      "item_id": "6",
-      "texture": "tex_piece",
-      "position": [
-        7.0,
-        0.0,
-        10.0
-      ],
-      "scale": [
-        1.0,
-        1.0,
-        1.0
-      ],
-      "value": 1
-    },
-    {
-        "name": "Le paff pour les nuls",
-        "item_type": "lore",
-        "item_id": "page1",
-        "texture": "tex_page",
-        "position": [
-            5.0,
-            0.0,
-            -10.0
-        ],
-        "scale": [
-            1.0,
-            1.0,
-            1.0
-        ],
-        "value": 1
-    }
-  ]
+    "entities": [
+        {
+            "name": "Game_Entity",
+            "type": "static",
+            "position": [
+                0.0,
+                0.0,
+                -0.0
+            ],
+            "scale": [
+                5.0,
+                1.0,
+                5.0
+            ],
+            "rotation": [
+                0.0,
+                0.0,
+                -0.0
+            ],
+            "mesh": "mesh_sol",
+            "texture": "tex_sol",
+            "is_vegetation": false
+        },
+        {
+            "name": "Game_Entity.001",
+            "type": "static",
+            "position": [
+                5.0,
+                0.0,
+                -0.0
+            ],
+            "scale": [
+                5.0,
+                1.0,
+                5.0
+            ],
+            "rotation": [
+                0.0,
+                0.0,
+                -0.0
+            ],
+            "mesh": "mesh_sol",
+            "texture": "tex_sol",
+            "is_vegetation": false
+        },
+        {
+            "name": "Game_Entity.002",
+            "type": "static",
+            "position": [
+                0.0,
+                0.0,
+                5.0
+            ],
+            "scale": [
+                5.0,
+                1.0,
+                5.0
+            ],
+            "rotation": [
+                0.0,
+                0.0,
+                -0.0
+            ],
+            "mesh": "mesh_sol",
+            "texture": "tex_sol",
+            "is_vegetation": false
+        },
+        {
+            "name": "Game_Entity.003",
+            "type": "static",
+            "position": [
+                0.0,
+                0.0,
+                10.0
+            ],
+            "scale": [
+                5.0,
+                1.0,
+                5.0
+            ],
+            "rotation": [
+                0.0,
+                0.0,
+                -0.0
+            ],
+            "mesh": "mesh_sol",
+            "texture": "tex_sol",
+            "is_vegetation": false
+        },
+        {
+            "name": "Game_Entity.004",
+            "type": "static",
+            "position": [
+                10.0,
+                0.0,
+                -0.0
+            ],
+            "scale": [
+                5.0,
+                1.0,
+                5.0
+            ],
+            "rotation": [
+                0.0,
+                0.0,
+                -0.0
+            ],
+            "mesh": "mesh_sol",
+            "texture": "tex_sol",
+            "is_vegetation": false
+        },
+        {
+            "name": "Game_Entity.005",
+            "type": "static",
+            "position": [
+                10.0,
+                0.0,
+                5.0
+            ],
+            "scale": [
+                5.0,
+                1.0,
+                5.0
+            ],
+            "rotation": [
+                0.0,
+                0.0,
+                -0.0
+            ],
+            "mesh": "mesh_sol",
+            "texture": "tex_sol",
+            "is_vegetation": false
+        },
+        {
+            "name": "Game_Entity.006",
+            "type": "static",
+            "position": [
+                5.0,
+                0.0,
+                10.0
+            ],
+            "scale": [
+                5.0,
+                1.0,
+                5.0
+            ],
+            "rotation": [
+                0.0,
+                0.0,
+                -0.0
+            ],
+            "mesh": "mesh_sol",
+            "texture": "tex_sol",
+            "is_vegetation": false
+        },
+        {
+            "name": "Game_Entity.007",
+            "type": "static",
+            "position": [
+                10.0,
+                0.0,
+                10.0
+            ],
+            "scale": [
+                5.0,
+                1.0,
+                5.0
+            ],
+            "rotation": [
+                0.0,
+                0.0,
+                -0.0
+            ],
+            "mesh": "mesh_sol",
+            "texture": "tex_sol",
+            "is_vegetation": false
+        },
+        {
+            "name": "Game_Entity.008",
+            "type": "static",
+            "position": [
+                5.0,
+                0.0,
+                -5.0
+            ],
+            "scale": [
+                5.0,
+                1.0,
+                5.0
+            ],
+            "rotation": [
+                0.0,
+                0.0,
+                -0.0
+            ],
+            "mesh": "mesh_sol",
+            "texture": "tex_sol",
+            "is_vegetation": false
+        },
+        {
+            "name": "Game_Entity.009",
+            "type": "static",
+            "position": [
+                5.0,
+                0.0,
+                -10.0
+            ],
+            "scale": [
+                5.0,
+                1.0,
+                5.0
+            ],
+            "rotation": [
+                0.0,
+                0.0,
+                -0.0
+            ],
+            "mesh": "mesh_sol",
+            "texture": "tex_sol",
+            "is_vegetation": false
+        },
+        {
+            "name": "Game_Entity.010",
+            "type": "static",
+            "position": [
+                -1.0,
+                0.0,
+                11.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "rotation": [
+                0.0,
+                -25.0,
+                0.0
+            ],
+            "mesh": "mesh_treeD",
+            "texture": "tex_arbre",
+            "is_vegetation": true
+        },
+        {
+            "name": "Game_Entity.011",
+            "type": "static",
+            "position": [
+                9.0,
+                0.0,
+                3.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "rotation": [
+                0.0,
+                -195.0,
+                0.0
+            ],
+            "mesh": "mesh_treeD",
+            "texture": "tex_arbre",
+            "is_vegetation": true
+        },
+        {
+            "name": "Game_Entity.012",
+            "type": "static",
+            "position": [
+                3.0,
+                0.0,
+                -6.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "rotation": [
+                0.0,
+                65.0,
+                0.0
+            ],
+            "mesh": "mesh_treeD",
+            "texture": "tex_arbre",
+            "is_vegetation": true
+        },
+        {
+            "name": "Game_Entity.013",
+            "type": "static",
+            "position": [
+                7.0,
+                0.0,
+                -11.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "rotation": [
+                0.0,
+                110.0,
+                0.0
+            ],
+            "mesh": "mesh_treeD",
+            "texture": "tex_arbre",
+            "is_vegetation": true
+        },
+        {
+            "name": "Max",
+            "type": "npc",
+            "position": [
+                10.0,
+                0.0,
+                -1.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "rotation": [
+                0.0,
+                0.0,
+                -0.0
+            ],
+            "texture": "tex_npc",
+            "dialogue_file": "assets/dialogues/npc_tool.json",
+            "duck_ambience_factor": 0.3
+        }
+    ],
+    "triggers": [
+        {
+            "name": "trigger",
+            "position": [
+                5.0,
+                1.0,
+                5.0
+            ],
+            "scale": [
+                15.0,
+                3.0,
+                15.0
+            ],
+            "camera_settings": {
+                "type": "fixed",
+                "position": [
+                    5.0,
+                    1.5,
+                    5.0
+                ]
+            },
+            "level_settings": {}
+        },
+        {
+            "name": "trigger.001",
+            "position": [
+                5.0,
+                1.0,
+                -7.5
+            ],
+            "scale": [
+                5.67,
+                3.0,
+                9.923
+            ],
+            "camera_settings": {
+                "type": "follow",
+                "position": [
+                    0.0,
+                    3.0,
+                    5.0
+                ]
+            },
+            "level_settings": {}
+        },
+        {
+            "name": "trigger.002",
+            "position": [
+                5.0,
+                1.0,
+                -12.5
+            ],
+            "scale": [
+                5.67,
+                3.0,
+                0.992
+            ],
+            "camera_settings": {
+                "type": "follow",
+                "position": [
+                    0.0,
+                    3.0,
+                    5.0
+                ]
+            },
+            "level_settings": {
+                "target_scene": "cave.json",
+                "target_spawn_pos": [
+                    0.0,
+                    0.0,
+                    -0.0
+                ]
+            }
+        }
+    ],
+    "collectibles": [
+        {
+            "name": "piece",
+            "item_type": "piece",
+            "item_id": "1",
+            "texture": "tex_piece",
+            "position": [
+                3.0,
+                0.0,
+                -0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "value": 1
+        },
+        {
+            "name": "piece.001",
+            "item_type": "piece",
+            "item_id": "2",
+            "texture": "tex_piece",
+            "position": [
+                5.0,
+                0.0,
+                -0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "value": 1
+        },
+        {
+            "name": "piece.002",
+            "item_type": "piece",
+            "item_id": "3",
+            "texture": "tex_piece",
+            "position": [
+                7.0,
+                0.0,
+                -0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "value": 1
+        },
+        {
+            "name": "piece.003",
+            "item_type": "piece",
+            "item_id": "4",
+            "texture": "tex_piece",
+            "position": [
+                3.0,
+                0.0,
+                10.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "value": 1
+        },
+        {
+            "name": "piece.004",
+            "item_type": "piece",
+            "item_id": "5",
+            "texture": "tex_piece",
+            "position": [
+                5.0,
+                0.0,
+                10.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "value": 1
+        },
+        {
+            "name": "piece.005",
+            "item_type": "piece",
+            "item_id": "6",
+            "texture": "tex_piece",
+            "position": [
+                7.0,
+                0.0,
+                10.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "value": 1
+        },
+        {
+            "name": "Le paff pour les nuls",
+            "item_type": "lore",
+            "item_id": "page1",
+            "texture": "tex_page",
+            "position": [
+                5.0,
+                0.0,
+                -10.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "value": 1
+        }
+    ]
 }
