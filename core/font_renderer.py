@@ -156,9 +156,10 @@ class FontRenderer:
             return
             
         vbo_data = np.array(vertices, dtype='f4')
-        vbo = self.ctx.buffer(vbo_data.tobytes())
-        
+        vbo = None
+        vao = None
         try:
+            vbo = self.ctx.buffer(vbo_data.tobytes())
             vao = self.ctx.vertex_array(program, [
                 (vbo, '2f 2f 3f', 'in_vert', 'in_uv', 'in_color')
             ])
@@ -174,5 +175,7 @@ class FontRenderer:
             self.ctx.enable(moderngl.DEPTH_TEST)
             
         finally:
-            vbo.release()
-            vao.release()
+            if vbo is not None:
+                vbo.release()
+            if vao is not None:
+                vao.release()

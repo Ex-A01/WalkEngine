@@ -112,6 +112,7 @@ class AmbienceStem:
         self.current_volume = 0.0
         self.target_volume = 0.0
         self.fade_speed = 1.0
+        self.pointer = 0.0
 
     def update_fade(self, dt):
         if self.current_volume < self.target_volume:
@@ -220,17 +221,45 @@ class AudioManager:
 
     def sync_scene_ambience(self, ambience_config: dict, fade_speed: float = 1.0):
         """Ajuste les volumes cibles des calques d'aprs la description JSON de la scne"""
-        with self.lock:
-            for name, track_info in ambience_config.items():
+        # Charger les pistes manquantes hors verrou (évite de bloquer la boucle audio temps réel par de l'I/O disque)
+        missing_stems = {}
+        for name, track_info in ambience_config.items():
+            with self.lock:
+                has_stem = name in self.ambience_stems
+            
+            if not has_stem:
                 path = track_info.get("path", "")
-                volume = track_info.get("volume", 1.0)
+                sound_data = None
+                if os.path.exists(path):
+                    try:
+                        sound_data = SoundData.load_wav(path)
+                    except Exception as e:
+                        print(f"[AUDIO] Impossible de charger l'ambiance '{path}' : {e}")
                 
-                if name not in self.ambience_stems:
-                    self.register_ambience_stem(name, path)
+                if sound_data is None:
+                    # Synthèse de secours
+                    t = np.linspace(0, 4.0, int(self.samplerate * 4.0), False)
+                    freq = 110.0 if "bass" in name else 440.0
+                    envelope = 0.05 if "bass" in name else 0.02
+                    synth_loop = (np.sin(2 * np.pi * freq * t) * envelope).astype(np.float32)
+                    synth_loop = np.column_stack((synth_loop, synth_loop))
                     
+                    sound_data = SoundData(self.samplerate)
+                    sound_data.data = synth_loop
+                
+                missing_stems[name] = AmbienceStem(sound_data)
+
+        with self.lock:
+            # Enregistrer les pistes pré-chargées
+            for name, stem in missing_stems.items():
+                if name not in self.ambience_stems:
+                    self.ambience_stems[name] = stem
+            
+            for name, track_info in ambience_config.items():
+                volume = track_info.get("volume", 1.0)
                 self.fade_ambience_stem(name, target_volume=volume, fade_speed=fade_speed)
                 
-            # teint doucement (fade out) les musiques qui ne sont plus listes dans le JSON
+            # Éteint doucement (fade out) les musiques qui ne sont plus listées dans le JSON
             for name in list(self.ambience_stems.keys()):
                 if name not in ambience_config:
                     self.fade_ambience_stem(name, target_volume=0.0, fade_speed=fade_speed)
@@ -252,22 +281,14 @@ class AudioManager:
         outdata.fill(0.0)
         
         with self.lock:
-            # 1. Mixage de la musique d'ambiance (Toutes les pistes partagent le mme pointeur)
-            if self.ambience_stems:
-                stems_list = list(self.ambience_stems.values())
-                if stems_list:
-                    first_stem = stems_list[0]
-                    max_len = len(first_stem.sound_data.data)
-                    
-                    if max_len > 0:
-                        indices = (self.ambience_pointer + np.arange(frames)) % max_len
-                        
-                        for stem in stems_list:
-                            if stem.current_volume > 0.0 and len(stem.sound_data.data) == max_len:
-                                # Application directe du volume de la piste et du Ducking global
-                                outdata += stem.sound_data.data[indices] * stem.current_volume * self.current_duck_factor
-                        
-                        self.ambience_pointer = (self.ambience_pointer + frames) % max_len
+            # 1. Mixage de la musique d'ambiance (Chaque piste a son propre pointeur pour autoriser des longueurs variables)
+            for stem in self.ambience_stems.values():
+                if stem.current_volume > 0.0:
+                    stem_len = len(stem.sound_data.data)
+                    if stem_len > 0:
+                        indices = (int(stem.pointer) + np.arange(frames)) % stem_len
+                        outdata += stem.sound_data.data[indices] * stem.current_volume * self.current_duck_factor
+                        stem.pointer = (stem.pointer + frames) % stem_len
 
             # 2. Mixage des effets sonores (SFX)
             sfx_to_keep = []

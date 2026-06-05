@@ -2,6 +2,7 @@
 import os
 import json
 import math
+import numpy as np
 import pyrr
 from core.game_objects import BillboardObject
 from core.inventory import inventory
@@ -28,18 +29,18 @@ class NPC(BillboardObject):
 
     def check_interaction(self, player_pos: list) -> bool:
         """Calcule si le joueur est assez proche du PNJ sur le plan XZ"""
-        dist = math.sqrt((self.position.x - player_pos[0])**2 + (self.position.z - player_pos[2])**2)
+        player_plane = np.array([player_pos[0], player_pos[2]])
+        npc_plane = np.array([self.position.x, self.position.z])
+        dist = np.linalg.norm(player_plane - npc_plane)
         return dist < self.interaction_radius
 
     def interact(self, engine):
-        """Dclenche la logique de discussion, le Ducking de l'ambiance et vrifie les qutes"""
+        """Dclenche la squence de dialogues, distribue l'item et prpare d'ventuels combats"""
         if not self.dialogue_data:
-            engine.new_popup(f"*{self.name} ne semble pas vouloir parler.*", style_index=0)
+            engine.new_popup(f"[{self.name}] : ...", style_index=0)
             return
 
-        # --- DUCKING DE L'AMBIANCE ---
-        # On demande au manager audio de baisser l'ambiance d'arrire-plan
-        if hasattr(engine, "audio_manager") and engine.audio_manager:
+        if hasattr(engine, 'audio_manager') and engine.audio_manager:
             engine.audio_manager.target_duck_factor = self.duck_ambience_factor
 
         npc_name = self.dialogue_data.get("npc_name", self.name)
@@ -69,7 +70,35 @@ class NPC(BillboardObject):
         # 4. Grer la distribution de rcompense de qute
         if applied_condition and "give_item" in applied_condition:
             item_to_give = applied_condition["give_item"]
-            item_name = applied_condition.get("give_item_name", item_to_give)
+            item_name_display = applied_condition.get("give_item_name", "Objet Inconnu")
             
-            if not inventory.has_item(item_to_give):
-                inventory.add_progression_item(item_to_give, item_name)
+            # Rcupration des statistiques de combat facultatives fournies dans le JSON
+            dmg_hp = applied_condition.get("dmg_hp")
+            dmg_element = applied_condition.get("dmg_element")
+            elem_type = applied_condition.get("element_type", "lumiere")
+            desc = applied_condition.get("description", "Un nouvel objet de combat.")
+            
+            inventory.add_progression_item(
+                item_id=item_to_give, 
+                item_name=item_name_display,
+                dmg_hp=dmg_hp,
+                dmg_element=dmg_element,
+                element_type=elem_type,
+                description=desc
+            )
+
+        # 5. --- NOUVEAU : Grer la dtection de dclenchement de combat au terme du dialogue ---
+        combat_data = None
+        if applied_condition and "trigger_combat" in applied_condition:
+            combat_data = applied_condition["trigger_combat"]
+        elif "trigger_combat" in self.dialogue_data:
+            combat_data = self.dialogue_data["trigger_combat"]
+
+        if combat_data:
+            # On stocke les informations du combat dans l'engine.
+            # Elles seront consommes et lances automatiquement au moment o la bote de dialogue se ferme.
+            engine.pending_combat = combat_data
+
+    def update(self, dt):
+        """Animation lgre du PNJ"""
+        pass

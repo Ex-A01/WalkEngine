@@ -350,6 +350,28 @@
             "texture": "tex_npc",
             "dialogue_file": "assets/dialogues/npc_tool.json",
             "duck_ambience_factor": 0.3
+        },
+        {
+            "name": "Max",
+            "type": "npc",
+            "position": [
+                10.0,
+                0.0,
+                -3.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "rotation": [
+                0.0,
+                0.0,
+                -0.0
+            ],
+            "texture": "tex_npc",
+            "dialogue_file": "assets/dialogues/battle_test.json",
+            "duck_ambience_factor": 0.3
         }
     ],
     "triggers": [

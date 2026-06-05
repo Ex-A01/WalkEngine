@@ -10,12 +10,16 @@ class MeshLoader:
         """
         self.ctx = ctx
         self.program = program
+        self.meshes = {}  # Cache pour éviter de recharger plusieurs fois le même maillage
 
     def load_ps1_mesh(self, file_path: str, default_color=(1.0, 1.0, 1.0)):
         """
         Charge un modle .obj ou gnre un sol plat de secours si le fichier est absent.
         Format de sommets cible : Position (3f), Couleur (3f), UV0 (2f), UV1 (2f), UV2 (2f).
         """
+        if file_path in self.meshes:
+            return self.meshes[file_path][0]
+
         if not file_path or not os.path.exists(file_path):
             # Fallback : Gnre un grand sol plat subdivis si l'asset .obj n'existe pas encore
             return self.create_fallback_plane_vao()
@@ -83,10 +87,12 @@ class MeshLoader:
                 idx += 12
 
             vbo = self.ctx.buffer(interleaved_data.tobytes())
-            return self.ctx.vertex_array(
+            vao = self.ctx.vertex_array(
                 self.program,
                 [(vbo, '3f 3f 2f 2f 2f', 'in_vert', 'in_color', 'in_uv0', 'in_uv1', 'in_uv2')]
             )
+            self.meshes[file_path] = (vao, vbo)
+            return vao
         except Exception:
             return self.create_fallback_plane_vao()
 
@@ -193,3 +199,24 @@ class MeshLoader:
             self.program,
             [(vbo, '3f 3f 2f 2f 2f', 'in_vert', 'in_color', 'in_uv0', 'in_uv1', 'in_uv2')]
         )
+
+    def unload_unused_meshes(self, keep_paths: set):
+        """Libère de la mémoire GPU les maillages obsolètes (VAO & VBO)"""
+        keep_normalized = {os.path.normpath(p) for p in keep_paths}
+        
+        to_delete = []
+        for path in list(self.meshes.keys()):
+            norm_p = os.path.normpath(path)
+            if norm_p not in keep_normalized:
+                to_delete.append(path)
+                
+        for path in to_delete:
+            vao, vbo = self.meshes.pop(path)
+            try:
+                vao.release()
+                vbo.release()
+            except Exception as e:
+                print(f"[DEBUG] Erreur lors de la libération du maillage '{path}': {e}")
+        
+        if to_delete:
+            print(f"[MEMORY] {len(to_delete)} maillage(s) obsolète(s) libéré(s) de la VRAM.")

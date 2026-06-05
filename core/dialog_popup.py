@@ -99,9 +99,10 @@ class DialogPopup:
             x1, y1, 1.0, 1.0
         ], dtype='f4')
         
-        vbo = self.ctx.buffer(box_vertices.tobytes())
-        
+        vbo = None
+        vao = None
         try:
+            vbo = self.ctx.buffer(box_vertices.tobytes())
             vao = self.ctx.vertex_array(ui_box_program, [
                 (vbo, '2f 2f', 'in_vert', 'in_uv')
             ])
@@ -141,5 +142,7 @@ class DialogPopup:
             self.ctx.enable(self.ctx.DEPTH_TEST)
             
         finally:
-            vbo.release()
-            vao.release()
+            if vbo is not None:
+                vbo.release()
+            if vao is not None:
+                vao.release()

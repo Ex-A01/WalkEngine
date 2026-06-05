@@ -23,6 +23,7 @@ from core.coin_hud import coin_hud
 from core.grid_transition import GridTransition
 from core.npc import NPC
 from core.audio_manager import AudioManager 
+from core.combat_system import CombatManager
 
 from core.game_objects import StaticMeshObject, BillboardObject, AnimatedBillboardObject
 
@@ -37,11 +38,11 @@ def resolve_path(relative_path):
 class MenuManager:
     def __init__(self, engine):
         self.engine = engine
-        self.active = True  # Active par defaut au demarrage
-        self.t = 1.0  # Transition de reduction de l'ecran de jeu (0.0 a 1.0)
+        self.active = True  
+        self.t = 1.0  
         self.selected_index = 0
-        self.mode = "start"  # "start" (Menu de Demarrage) ou "pause" (Menu de Pause en jeu)
-        self.submenu = "main"  # main, save, load, options
+        self.mode = "start"  
+        self.submenu = "main"  
         
         self.save_slots = ["SLOT 1", "SLOT 2", "SLOT 3"]
         self.selected_slot = 0
@@ -49,34 +50,29 @@ class MenuManager:
         self.opt_index = 0
         self.opt_fields = ["CRT WARP", "SCANLINES", "RESOLUTION"]
         
-        self.last_keys = {}  # Pour la gestion unitaire des touches de clavier
+        self.last_keys = {}  
 
     @property
     def current_options(self):
-        """Retourne dynamiquement les options selon le type de menu actif"""
         if self.mode == "start":
             return ["NOUVELLE PARTIE", "CHARGER PARTIE", "OPTIONS", "QUITTER"]
         else:
             return ["REPRENDRE", "SAUVEGARDER", "CHARGER", "OPTIONS", "MENU PRINCIPAL", "QUITTER"]
 
     def update(self, dt):
-        # Transition fluide d'aspiration de l'ecran de jeu vers le coin bas-droite
         if self.active:
             self.t = min(1.0, self.t + dt * 5.0)
         else:
             self.t = max(0.0, self.t - dt * 5.0)
 
     def handle_inputs(self):
-        # Utilitaire interne pour capture unitaire sans repetition folle du clavier
         def just_pressed(k):
             curr = (glfw.get_key(self.engine.window, k) == glfw.PRESS)
             prev = self.last_keys.get(k, False)
             self.last_keys[k] = curr
             return curr and not prev
 
-        # Touche Echap pour basculer ou revenir en arriere
         if just_pressed(glfw.KEY_ESCAPE):
-            # Le Menu Principal de demarrage ne peut pas etre ferme avec Echap
             if self.mode == "start":
                 return
                 
@@ -91,13 +87,11 @@ class MenuManager:
                 self.submenu = "main"
             return
 
-        # Si le menu n'est pas actif, on vide l'historique des touches pour eviter des inputs fantomes
         if not self.active:
             for k in [glfw.KEY_UP, glfw.KEY_W, glfw.KEY_DOWN, glfw.KEY_S, glfw.KEY_SPACE, glfw.KEY_ENTER, glfw.KEY_BACKSPACE, glfw.KEY_LEFT, glfw.KEY_A, glfw.KEY_RIGHT, glfw.KEY_D]:
                 just_pressed(k)
             return
 
-        # Menu Principal
         if self.submenu == "main":
             opts = self.current_options
             if just_pressed(glfw.KEY_UP) or just_pressed(glfw.KEY_W):
@@ -110,7 +104,6 @@ class MenuManager:
                 self.engine.audio_manager.play_sfx("collect_coin", randomize_pitch=False, volume=0.4)
                 self.execute_option()
 
-        # Sauvegarder ou Charger
         elif self.submenu in ["save", "load"]:
             if just_pressed(glfw.KEY_UP) or just_pressed(glfw.KEY_W):
                 self.selected_slot = (self.selected_slot - 1) % len(self.save_slots)
@@ -126,7 +119,6 @@ class MenuManager:
                     self.submenu = "main"
                 else:
                     self.engine.load_game(slot_file)
-                    # Le menu de pause DOIT se fermer au chargement d'une save
                     self.active = False
                     self.mode = "pause"
                     self.submenu = "main"
@@ -134,7 +126,6 @@ class MenuManager:
                 self.submenu = "main"
                 self.engine.audio_manager.play_sfx("text_tick", randomize_pitch=True, volume=0.5)
 
-        # Options graphiques
         elif self.submenu == "options":
             if just_pressed(glfw.KEY_UP) or just_pressed(glfw.KEY_W):
                 self.opt_index = (self.opt_index - 1) % len(self.opt_fields)
@@ -159,14 +150,12 @@ class MenuManager:
             self.active = False
             self.mode = "pause"
             self.submenu = "main"
-            # Reinitialisation complete de la partie
             self.engine.player_pos = [0.0, 0.0, 2.0]
             inventory.pieces = 0
             inventory.lore_pages.clear()
             inventory.progression_items.clear()
             self.engine.load_world()
             
-            # Message de bienvenue instancie lors du demarrage effectif du jeu
             self.engine.new_popup(
                 "{white}Bienvenue dans le {yellow}{wave}WalkEngine{reset}.\n"
                 "{green}Brouillard & Culling {white}retro-actifs.\n"
@@ -190,7 +179,7 @@ class MenuManager:
             self.selected_index = 0
             self.submenu = "main"
             self.active = True
-            self.engine.unload_world() # Decharge proprement le monde 3D
+            self.engine.unload_world() 
         elif opt == "QUITTER":
             glfw.set_window_should_close(self.engine.window, True)
 
@@ -201,7 +190,8 @@ class MenuManager:
         elif field == "SCANLINES":
             self.engine.scanlines = not self.engine.scanlines
         elif field == "RESOLUTION":
-            modes = ["320x240 (Authentique GTE)", "640x480 (Retro HD)", "Original (Sans pixel)"]
+            # CORRECTION : Alignement des chanes de caractres avec ImGui ("Original (Pas de pixelisation)")
+            modes = ["320x240 (Authentique GTE)", "640x480 (Retro HD)", "Original (Pas de pixelisation)"]
             current_idx = modes.index(self.engine.retro_resolution_mode)
             self.engine.retro_resolution_mode = modes[(current_idx + direction) % len(modes)]
             self.engine.update_fbo_resolution()
@@ -210,12 +200,10 @@ class MenuManager:
         if self.t <= 0.01:
             return
 
-        # Calcul de glissement visuel (Slide-in)
         slide_offset = (1.0 - self.t) * -400.0
         start_x = 100 + slide_offset
         start_y = screen_h - 120
 
-        # Rendu du titre du menu adapte a l'etat
         menu_title = "MENU PRINCIPAL" if self.mode == "start" else "PAUSE - JEU EN ATTENTE"
         font_renderer.render_string(
             program=text_program,
@@ -239,7 +227,6 @@ class MenuManager:
             time=global_time
         )
 
-        # Rendu selon le sous-menu actif
         if self.submenu == "main":
             opts = self.current_options
             for idx, opt in enumerate(opts):
@@ -271,7 +258,6 @@ class MenuManager:
                 is_selected = (idx == self.selected_slot)
                 prefix = "{yellow}> " if is_selected else "{white}  "
                 
-                # Verification de l'existence de la sauvegarde
                 slot_file = f"save_slot_{idx + 1}.json"
                 if getattr(sys, 'frozen', False):
                     vrai_dossier_exe = os.path.dirname(sys.executable)
@@ -354,7 +340,6 @@ class MenuManager:
                 time=global_time
             )
 
-        # Statistiques d'inventaire affichees en bas a gauche (seulement si en cours de jeu)
         if self.mode == "pause":
             font_renderer.render_string(
                 program=text_program,
@@ -378,8 +363,6 @@ in vec2 in_uv2;
 
 out vec3 v_color;
 
-// L'utilisation de "noperspective" desactive l'interpolation perspective-correcte.
-// Cela recree le fameux effet "Affine Texture Mapping" (deformation/warping retro des textures).
 noperspective out vec2 v_uv0;
 noperspective out vec2 v_uv1;
 noperspective out vec2 v_uv2;
@@ -407,13 +390,10 @@ void main() {
         
         v_depth = -view_space_pos.z;
         
-        // Projection et snapping des sommets (Vertex Jittering)
-        // Simule le manque de precision subpixel de la PS1 GTE en verrouillant
-        // la position des sommets sur une grille de basse resolution (320x240).
         vec4 proj_pos = u_projection * view_space_pos;
         if (proj_pos.w != 0.0) {
             vec3 ndc = proj_pos.xyz / proj_pos.w;
-            vec2 grid = vec2(320.0, 240.0); // Grille de resolution cible retro
+            vec2 grid = vec2(320.0, 240.0); 
             ndc.xy = floor(ndc.xy * grid + 0.5) / grid;
             proj_pos.xyz = ndc * proj_pos.w;
         }
@@ -431,7 +411,6 @@ void main() {
         
         v_depth = -view_pos.z;
         
-        // Projection et snapping des sommets pour les structures 3D standard
         vec4 proj_pos = u_projection * view_pos;
         if (proj_pos.w != 0.0) {
             vec3 ndc = proj_pos.xyz / proj_pos.w;
@@ -461,8 +440,6 @@ uniform vec3 u_fog_color;
 uniform float u_fog_start;
 uniform float u_fog_end;
 
-// Genere une matrice d'ombrage ordonnee 4x4 (Bayer Dithering Matrix)
-// pour simuler le rendu par tramage de la puce d'affichage PS1 en mode 15/16-bit.
 float get_dither_value(vec2 pixel_pos) {
     int x = int(mod(pixel_pos.x, 4.0));
     int y = int(mod(pixel_pos.y, 4.0));
@@ -490,15 +467,12 @@ void main() {
     float fog_factor = clamp((u_fog_end - v_depth) / (u_fog_end - u_fog_start), 0.0, 1.0);
     vec4 final_mix = mix(vec4(u_fog_color, 1.0), mesh_color, fog_factor);
     
-    // Application du tramage ordonne + Quantification 15-bit (32 niveaux de couleur par canal RGB)
-    // Cela donne cet aspect "grain/bruit" vintage fantastique dans les zones sombres et le brouillard.
     float dither_scale = 1.0 / 31.0;
     float dither = get_dither_value(gl_FragCoord.xy) * dither_scale;
     
     vec3 dithered = final_mix.rgb + vec3(dither);
     vec3 quantized = floor(dithered * 31.0 + 0.5) / 31.0;
     
-    // Protection anti-optimisation agressive (avec variable dummy pour in_uv1/in_uv2)
     float dummy = (v_uv1.x + v_uv1.y + v_uv2.x + v_uv2.y) * 0.000001;
     f_color = vec4(quantized + vec3(dummy), final_mix.a);
 }
@@ -657,25 +631,25 @@ class Engine:
         
         self.transition = GridTransition(cols=14, rows=9)
         
-        # --- PARAMETRES DE RENDU RETRO & POST-PROCESS ---
         self.retro_resolution_mode = "320x240 (Authentique GTE)"
         self.crt_warp = True
         self.scanlines = True
         self.retro_width = 320
         self.retro_height = 240
         
-        # --- ETAT DE PLEIN ECRAN DYNAMIQUE ---
         self.fullscreen = False
         self.windowed_pos = (100, 100)
         self.windowed_size = (1280, 720)
         
-        # --- INITIALISATION ET CHARGEMENT DU SYSTEME AUDIO AVEC SECU DE CHEMIN ---
         self.audio_manager = AudioManager()
         self.audio_manager.load_sfx("collect_coin", resolve_path("assets/audio/coin.wav"))
         self.audio_manager.load_sfx("text_tick", resolve_path("assets/audio/typewriter_tick.wav"))
 
-        # --- INSTANCIATION DU GESTIONNAIRE DE MENU ---
         self.menu_manager = MenuManager(self)
+        self.combat_manager = CombatManager(self)
+
+        # Registre global de combat en attente aprs un dialogue
+        self.pending_combat = None
 
     def init_engine(self):
         if not glfw.init():
@@ -756,18 +730,15 @@ class Engine:
             )
         }
         
-        # --- CHARGEMENT SECURISE DE LA TEXTURE DE FOND DU MENU ---
         self.menu_bg_tex = None
         menu_bg_path = resolve_path("assets/textures/menu_bg.png")
         if os.path.exists(menu_bg_path):
             self.menu_bg_tex = self.texture_loader.load_texture(menu_bg_path)
         else:
-            # Fallback automatique sur box.png si absente du disque pour eviter de cracher
             box_path = resolve_path("assets/textures/box.png")
             if os.path.exists(box_path):
                 self.menu_bg_tex = self.texture_loader.load_texture(box_path)
                 
-        # VAO de fond du menu (taille initiale de 1280x720) pour le ui_box_program
         self.menu_bg_vertices = np.array([
             0.0, 0.0, 0.0, 0.0,
             1280.0, 0.0, 1.0, 0.0,
@@ -780,15 +751,13 @@ class Engine:
         self.menu_bg_vao = self.ctx.vertex_array(self.ui_box_program, [
             (self.menu_bg_vbo, '2f 2f', 'in_vert', 'in_uv')
         ])
-        self.update_menu_bg_vbo()  # Calcule la taille initiale pour le dmarrage
+        self.update_menu_bg_vbo()  
         
-        # --- CONFIGURATION DU FRAMEBUFFER DE RENDU RETRO (POST-PROCESS) ---
         self.fbo_tex = self.ctx.texture((self.retro_width, self.retro_height), 4)
-        self.fbo_tex.filter = (moderngl.NEAREST, moderngl.NEAREST) # Rendu pixelise net
+        self.fbo_tex.filter = (moderngl.NEAREST, moderngl.NEAREST) 
         self.fbo_depth = self.ctx.depth_renderbuffer((self.retro_width, self.retro_height))
         self.fbo = self.ctx.framebuffer(color_attachments=[self.fbo_tex], depth_attachment=self.fbo_depth)
         
-        # Shader de post-process pour le quad d'affichage (supporte le scale, l'offset de reduction et le bruit procedural)
         self.post_program = self.ctx.program(
             vertex_shader="""
             #version 330 core
@@ -813,14 +782,12 @@ class Engine:
             uniform bool u_scanlines;
             uniform float u_menu_t;
             
-            // Genere un bruit pseudo-aleatoire anime (Static Snow) tres rapide
             float hash(vec2 p) {
                 p = fract(p * vec2(123.34, 456.21));
                 p += dot(p, p + 45.32);
                 return fract(p.x * p.y);
             }
             
-            // Simulation de la courbure des anciens ecrans cathodiques
             vec2 curve(vec2 uv) {
                 if (!u_crt_warp) return uv;
                 uv = (uv - 0.5) * 2.0;
@@ -833,7 +800,6 @@ class Engine:
             void main() {
                 vec2 uv = curve(v_uv);
                 
-                // Bandes noires aux limites de l'ecran CRT courbe
                 if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {
                     f_color = vec4(0.0, 0.0, 0.0, 1.0);
                     return;
@@ -841,10 +807,8 @@ class Engine:
                 
                 vec2 sample_uv = uv;
                 
-                // Effet de glitch horizontal / desynchronisation synchrone en mode pause
                 if (u_menu_t > 0.01) {
                     float glitch_block = sin(uv.y * 12.0 + u_time * 24.0) * cos(uv.y * 85.0 - u_time * 15.0);
-                    // Deplacement de ligne video glitch aleatoire selon le temps
                     float trigger = hash(vec2(floor(u_time * 8.0), 0.0));
                     if (trigger > 0.85) {
                         sample_uv.x += glitch_block * 0.04 * u_menu_t;
@@ -853,30 +817,24 @@ class Engine:
                 
                 vec4 tex_color = texture(u_screen_texture, clamp(sample_uv, 0.0, 1.0));
                 
-                // Calcul du bruit analogique procedural anime
                 vec2 noise_coord = uv + vec2(sin(u_time * 95.3), cos(u_time * 115.7));
                 float noise = hash(noise_coord);
                 
-                // Si le menu est ouvert, on desature et on mixe avec la neige analogique
                 if (u_menu_t > 0.01) {
-                    // Calcul de la luminance noir et blanc retro
                     float luma = dot(tex_color.rgb, vec3(0.299, 0.587, 0.114));
                     vec3 gray_game = vec3(luma);
                     
-                    // Melange progressif : 85% de neige, 15% de jeu fantome desature a fond
                     vec3 noise_snow = vec3(noise);
                     vec3 target_retro = mix(gray_game, noise_snow, 0.85);
                     
                     tex_color.rgb = mix(tex_color.rgb, target_retro, u_menu_t);
                 }
                 
-                // Scanlines legeres horizontales
                 if (u_scanlines) {
                     float scanline = sin(uv.y * 240.0 * 3.14159) * 0.08;
                     tex_color.rgb -= vec3(scanline);
                 }
                 
-                // Vignette assombrissant les angles
                 float vignette = uv.x * uv.y * (1.0 - uv.x) * (1.0 - uv.y);
                 vignette = clamp(pow(16.0 * vignette, 0.25), 0.0, 1.0);
                 
@@ -885,7 +843,6 @@ class Engine:
             """
         )
         
-        # Simple quad couvrant tout l'ecran pour dessiner le FBO
         self.screen_quad_vertices = np.array([
             -1.0, -1.0, 0.0, 0.0,
              1.0, -1.0, 1.0, 0.0,
@@ -900,21 +857,16 @@ class Engine:
         ])
         
         self.active_popups = []
-        # Optimisation : On ne charge pas le monde initialement ici pour economiser de la RAM / VRAM au dmarrage !
 
     def toggle_fullscreen(self):
-        """Bascule de facon transparente entre le mode fenetre et le mode plein ecran natif"""
         self.fullscreen = not self.fullscreen
         monitor = glfw.get_primary_monitor()
         if self.fullscreen:
-            # Sauvegarde des dimensions et de l'emplacement de la fenetre d'origine
             self.windowed_pos = glfw.get_window_pos(self.window)
             self.windowed_size = glfw.get_window_size(self.window)
             
-            # Bascule en plein ecran
             mode = glfw.get_video_mode(monitor)
             
-            # Extraction de resolution super-securisee (s'adapte a toutes les versions existantes de python-glfw)
             if hasattr(mode, "size"):
                 width = mode.size.width if hasattr(mode.size, "width") else mode.size[0]
                 height = mode.size.height if hasattr(mode.size, "height") else mode.size[1]
@@ -928,7 +880,6 @@ class Engine:
             
             glfw.set_window_monitor(self.window, monitor, 0, 0, width, height, refresh_rate)
         else:
-            # Retour au mode fenetr d'origine
             glfw.set_window_monitor(
                 self.window, 
                 None, 
@@ -938,7 +889,6 @@ class Engine:
             )
 
     def update_menu_bg_vbo(self):
-        """Met a jour dynamiquement les vertex du fond de menu pour s'etirer a la taille de l'ecran"""
         safe_w = max(1, self.width)
         safe_h = max(1, self.height)
         vertices = np.array([
@@ -952,7 +902,6 @@ class Engine:
         self.menu_bg_vbo.write(vertices.tobytes())
 
     def update_fbo_resolution(self):
-        """Met a jour la resolution du Framebuffer de rendu retro a la volee"""
         if self.retro_resolution_mode == "320x240 (Authentique GTE)":
             w, h = 320, 240
         elif self.retro_resolution_mode == "640x480 (Retro HD)":
@@ -968,12 +917,10 @@ class Engine:
         self.retro_width = w
         self.retro_height = h
         
-        # On libere les anciennes ressources du GPU
         self.fbo_tex.release()
         self.fbo_depth.release()
         self.fbo.release()
         
-        # On regenere les attachements texture et depth correspondants
         self.fbo_tex = self.ctx.texture((self.retro_width, self.retro_height), 4)
         self.fbo_tex.filter = (moderngl.NEAREST, moderngl.NEAREST)
         self.fbo_depth = self.ctx.depth_renderbuffer((self.retro_width, self.retro_height))
@@ -1005,7 +952,6 @@ class Engine:
             "inventory": inventory.to_dict() 
         }
         
-        # --- REDIRECTION DE SECURITE POUR PYINSTALLER (SANS ACCENTS) ---
         if getattr(sys, 'frozen', False):
             vrai_dossier_exe = os.path.dirname(sys.executable)
             chemin_sauvegarde = os.path.join(vrai_dossier_exe, slot_name)
@@ -1021,7 +967,6 @@ class Engine:
             print(f"[SAVE SYSTEM] Erreur lors de l'ecriture de la sauvegarde: {e}")
 
     def load_game(self, slot_name="save.json"):
-        # --- REDIRECTION DE SECURITE POUR LE CHARGEMENT PYINSTALLER ---
         if getattr(sys, 'frozen', False):
             vrai_dossier_exe = os.path.dirname(sys.executable)
             chemin_sauvegarde = os.path.join(vrai_dossier_exe, slot_name)
@@ -1033,7 +978,6 @@ class Engine:
             self.new_popup("{red}Aucune sauvegarde trouvee !{reset}")
             return
             
-        # Fermeture immediate de securite du menu lors du chargement
         if self.menu_manager:
             self.menu_manager.active = False
             self.menu_manager.mode = "pause"
@@ -1077,16 +1021,14 @@ class Engine:
             with open(chemin_scene_resolu, 'r', encoding='utf-8') as f:
                 data = json.load(f)
             
-            # --- SYNCHRONISATION DE L'AMBIANCE ADAPTATIVE ---
             ambience_data = data.get("ambience", {})
             if hasattr(self, "audio_manager") and self.audio_manager:
                 self.audio_manager.sync_scene_ambience(ambience_data, fade_speed=1.0)
 
-            # Unload GPU textures - Wrappe avec resolve_path pour PyInstaller
             global_textures_to_keep = {
                 resolve_path("assets/textures/font.png"),
                 resolve_path("assets/textures/box.png"),
-                resolve_path("assets/textures/menu_bg.png"), # Evite d'unloader la texture de fond du menu
+                resolve_path("assets/textures/menu_bg.png"), 
                 resolve_path("assets/textures/piece_billboard.png"),
                 resolve_path("assets/textures/page_billboard.png"),
                 resolve_path("assets/textures/key_billboard.png"),
@@ -1112,6 +1054,11 @@ class Engine:
                 resolve_path("assets/textures/player_right_3.png"),
             }
             self.texture_loader.unload_unused_textures(global_textures_to_keep)
+
+            # Décharger les maillages obsolètes avant de charger les nouveaux
+            global_meshes_to_keep = {resolve_path(path) for path in data.get("meshes", {}).values()}
+            if self.mesh_loader:
+                self.mesh_loader.unload_unused_meshes(global_meshes_to_keep)
 
             self.loaded_textures = {}
             for key, path in data.get("textures", {}).items():
@@ -1147,7 +1094,6 @@ class Engine:
                 elif obj_type == "npc":
                     dialogue_path = obj.get("dialogue_file", "")
                     duck_factor = obj.get("duck_ambience_factor", 0.3)
-                    # Resolution dynamique securisee du fichier dialogue pour le PNJ
                     new_npc = NPC(name, self.quad_vao, tex, pos, scale, resolve_path(dialogue_path), duck_factor)
                     self.entities.append(new_npc)
 
@@ -1167,6 +1113,7 @@ class Engine:
                 tex_key = coll.get("texture")
                 tex = self.loaded_textures.get(tex_key) if tex_key in self.loaded_textures else None
 
+                # On passe les flags de combat s'ils sont prsents dans la scne
                 new_coll = Collectible(
                     name=name,
                     item_type=item_type,
@@ -1175,7 +1122,11 @@ class Engine:
                     position=pos,
                     scale=scale,
                     vao=self.quad_vao,
-                    value=value
+                    value=value,
+                    dmg_hp=coll.get("dmg_hp"),
+                    dmg_element=coll.get("dmg_element"),
+                    element_type=coll.get("element_type"),
+                    description=coll.get("description")
                 )
                 self.collectibles.append(new_coll)
 
@@ -1197,12 +1148,10 @@ class Engine:
             self.triggers.append(TriggerBox(name, pos, scale, cam_settings, level_settings))
 
     def unload_world(self):
-        """Decharge completement le monde de la memoire (VRAM et RAM) pour optimiser le menu de demarrage"""
         self.entities.clear()
         self.collectibles.clear()
         self.triggers.clear()
         self.loaded_textures.clear()
-        # Demande au loader de decharger toutes les textures de niveau (on conserve les assets UI & Joueur persistants)
         if self.texture_loader:
             persistent_textures = {
                 resolve_path("assets/textures/font.png"),
@@ -1233,7 +1182,8 @@ class Engine:
                 resolve_path("assets/textures/player_right_3.png"),
             }
             self.texture_loader.unload_unused_textures(persistent_textures)
-        # Arrete proprement la musique d'ambiance de la scene precedente en fade out
+        if self.mesh_loader:
+            self.mesh_loader.unload_unused_meshes(set())
         if hasattr(self, "audio_manager") and self.audio_manager:
             self.audio_manager.sync_scene_ambience({}, fade_speed=2.0)
         print("[SYSTEM] Monde 3D decharge avec succes pour le menu principal.")
@@ -1287,7 +1237,6 @@ class Engine:
                 frame_count = 0
                 fps_timer = 0.0
 
-            # --- GESTION DU TOGGLE COMPLET DU PLEIN ECRAN PAR LA TOUCHE F11 ---
             if glfw.get_key(self.window, glfw.KEY_F11) == glfw.PRESS and not hasattr(self, "f11_was_pressed"):
                 self.f11_was_pressed = True
                 self.toggle_fullscreen()
@@ -1295,29 +1244,47 @@ class Engine:
                 if hasattr(self, "f11_was_pressed"):
                     delattr(self, "f11_was_pressed")
 
-            # --- DETECTER LE REDIMENSIONNEMENT REEL DE LA FENETRE ---
             curr_w, curr_h = glfw.get_window_size(self.window)
-            # Safe guards against minimization or zero-size window reporting (such as when taking screenshots or losing focus)
             curr_w = max(1, curr_w)
             curr_h = max(1, curr_h)
             if curr_w != self.width or curr_h != self.height:
                 self.width = curr_w
                 self.height = curr_h
                 self.ctx.viewport = (0, 0, self.width, self.height)
-                self.update_fbo_resolution()  # Recalcule le FBO si "Original" est selectionne
-                self.update_menu_bg_vbo()      # Met a l'echelle dynamiquement la texture de fond du menu
+                self.update_fbo_resolution()  
+                self.update_menu_bg_vbo()      
+                if self.camera_go:
+                    self.camera_go.update_resolution(self.width, self.height)
 
-            # --- TRAITEMENT ET CAPTURE DES INPUTS DU MENU (transition unitaire) ---
             if self.menu_manager:
                 self.menu_manager.handle_inputs()
                 self.menu_manager.update(delta_time)
 
+            if self.combat_manager.active:
+                self.combat_manager.handle_inputs()
+                self.combat_manager.update(delta_time)
+   
+            # --- CORRECTION : Gestion de popups avec dtection de combat de fin de dialogue ---
             action_pressed = (glfw.get_key(self.window, glfw.KEY_SPACE) == glfw.PRESS or glfw.get_key(self.window, glfw.KEY_ENTER) == glfw.PRESS)
             if action_pressed and not self.action_key_was_pressed:
                 if self.active_popups:
                     current_popup = self.active_popups[0]
                     if current_popup.is_finished:
                         self.active_popups.pop(0)
+                        
+                        # Si le dernier dialogue vient d'tre clos et qu'un combat attend, on le lance
+                        if not self.active_popups and hasattr(self, "pending_combat") and self.pending_combat:
+                            pc = self.pending_combat
+                            self.pending_combat = None
+                            
+                            self.combat_manager.start_combat(
+                                enemy_name=pc.get("enemy_name", "Inconnu"),
+                                max_hp=pc.get("max_hp", 100),
+                                max_element=pc.get("max_element", 100),
+                                element_type=pc.get("element_type", "lumiere"),
+                                texture_key=pc.get("texture_key", "tex_monstre"),
+                                dialogue_clues=pc.get("dialogue_clues", [])
+                            )
                     else:
                         current_popup.timer = 999.0
                         current_popup.is_finished = True
@@ -1329,9 +1296,10 @@ class Engine:
             has_blocking_popup = any(p for p in self.active_popups if p.style.max_width > 600)
             is_transitioning = self.transition.state != "INACTIVE"
             is_menu_active = self.menu_manager and self.menu_manager.active
+            is_combat_active = self.combat_manager and self.combat_manager.active
 
-            # On bloque les mouvements du joueur si le menu est actif (Pause ou Menu Principal)
-            if not io.want_capture_keyboard and not has_blocking_popup and not is_transitioning and not is_menu_active:
+            # Dsactivation totale des mouvements du joueur pendant le combat
+            if not io.want_capture_keyboard and not has_blocking_popup and not is_transitioning and not is_menu_active and not is_combat_active:
                 move_offset = self.input_manager.get_movement_vector(self.camera_go, delta_time, self.player_speed)
                 self.player_pos[0] += move_offset[0]
                 self.player_pos[1] += move_offset[1]
@@ -1367,16 +1335,16 @@ class Engine:
                 state_prefix = "walk_" if is_moving else "idle_"
                 player_billboard.animator.set_state(state_prefix + direction_suffix)
 
-            # On ne met  jour la physique et les sprites du joueur que si une partie est active
             if self.menu_manager.mode != "start":
                 player_billboard.position = pyrr.Vector3(self.player_pos)
                 player_billboard.update(delta_time)
 
             interact_pressed = glfw.get_key(self.window, glfw.KEY_E) == glfw.PRESS
 
+            # Dsactivation de l'interaction avec les NPCs en combat
             if interact_pressed and not hasattr(self, "interact_key_was_pressed"):
                 self.interact_key_was_pressed = True
-                if not has_blocking_popup and not is_menu_active:
+                if not has_blocking_popup and not is_menu_active and not is_combat_active:
                     for ent in self.entities:
                         if isinstance(ent, NPC):
                             if ent.check_interaction(self.player_pos):
@@ -1387,12 +1355,15 @@ class Engine:
                 if hasattr(self, "interact_key_was_pressed"):
                     delattr(self, "interact_key_was_pressed")
 
-            for collectible in self.collectibles:
-                collectible.update(self.player_pos, self)
+            # Dsactivation de la collecte d'objets en combat
+            if not is_combat_active:
+                for collectible in self.collectibles:
+                    collectible.update(self.player_pos, self)
 
             inside_any_trigger = False
             
-            if not is_transitioning and not is_menu_active:
+            # Dsactivation des triggers de transition en combat
+            if not is_transitioning and not is_menu_active and not is_combat_active:
                 for trigger in self.triggers:
                     if trigger.check_collision(self.player_pos):
                         inside_any_trigger = True
@@ -1449,7 +1420,6 @@ class Engine:
             self.shader_program['u_texture0'].value = 0
             self.shader_program['u_use_textures'].value = True
 
-            # On ne dessine le monde et le joueur que si on est sorti du menu de demarrage
             if self.menu_manager.mode != "start":
                 for ent in self.entities:
                     if isinstance(ent, BillboardObject):
@@ -1494,10 +1464,8 @@ class Engine:
             self.ctx.screen.use()
             self.ctx.screen.clear(0.0, 0.0, 0.0, 1.0, depth=1.0)
 
-            # --- RENDU DE LA TEXTURE DE FOND DE MENU (Si t > 0.0) ---
             t = self.menu_manager.t
             if t > 0.01:
-                # Protection de securite contre les dimensions nulles lors des modes minimises ou switches
                 safe_w = max(1, self.width)
                 safe_h = max(1, self.height)
                 proj2d = pyrr.matrix44.create_orthogonal_projection(0, safe_w, 0, safe_h, -1, 1, dtype='f4')
@@ -1520,17 +1488,15 @@ class Engine:
             self.fbo_tex.use(location=0)
             self.post_program['u_screen_texture'].value = 0
             
-            # Correction robuste de protection d'uniform pour eviter le KeyError: 'u_time'
             if 'u_time' in self.post_program:
                 self.post_program['u_time'].value = current_time
             if 'u_menu_t' in self.post_program:
                 self.post_program['u_menu_t'].value = t
 
-            # Interpolation dynamique des dimensions de l'ecran de jeu lors du menu actif
-            scale_x = 1.0 - t * 0.55  # Reduit a 45% de taille
+            scale_x = 1.0 - t * 0.55  
             scale_y = 1.0 - t * 0.55
-            offset_x = t * 0.50      # Decale vers le coin droit
-            offset_y = -t * 0.40     # Decale vers le coin bas
+            offset_x = t * 0.50      
+            offset_y = -t * 0.40     
 
             self.post_program['u_scale'].value = (scale_x, scale_y)
             self.post_program['u_offset'].value = (offset_x, offset_y)
@@ -1552,7 +1518,19 @@ class Engine:
                     global_time=current_time
                 )
 
-            # --- SYSTEME D'INTERFACE ET GRAPHISMES HD PAR-DESSUS ---
+            # Rendu du systme de combat (gre transitions & occultation 3D)
+            if self.combat_manager.active:
+                self.combat_manager.draw(
+                    ui_box_program=self.ui_box_program,
+                    text_program=self.text_program,
+                    font_renderer=self.font_renderer,
+                    screen_w=self.width,
+                    screen_h=self.height,
+                    global_time=current_time,
+                    textures_dict=self.loaded_textures
+                )
+
+            # --- SYSTEME D'INTERFACE IMGUI PAR-DESSUS ---
             imgui.new_frame()
             imgui.set_next_window_size(420, 420, condition=imgui.FIRST_USE_EVER)
             imgui.begin("Petscop Engine - Panel de Controles")
@@ -1600,6 +1578,75 @@ class Engine:
             imgui.text(f"  Pieces ramassees : {inventory.pieces}")
             imgui.text(f"  Pages de Lore : {len(inventory.lore_pages)}")
             imgui.text(f"  Objets Cles : {len(inventory.progression_items)}")
+            
+            # --- DECLENCHEURS DE COMBAT IMGUI ---
+            imgui.separator()
+            imgui.text("Declencheurs de Combat (Storyboard) :")
+            
+            if imgui.button("Test : Paradis (Ch. I)"):
+                inventory.current_chapter = 1
+                inventory.moral_alignment = "neutral"
+                self.combat_manager.start_combat(
+                    enemy_name="Egregore Perdu",
+                    max_hp=100,
+                    max_element=100,
+                    element_type="lumiere",
+                    texture_key="tex_npc",
+                    dialogue_clues=[
+                        "Je me sens si seul dans le code...",
+                        "As-tu lu les fichiers d'histoire ?",
+                        "Aide-moi a m'apaiser."
+                    ]
+                )
+            
+            imgui.same_line()
+            if imgui.button("Test : Haine (Ch. IV)"):
+                inventory.current_chapter = 4
+                inventory.moral_alignment = "haine"
+                # On ajoute le couteau avec des modificateurs de QTE difficiles (mult_vitesse=1.7, mult_largeur=0.55)
+                inventory.add_progression_item(
+                    item_id="couteau", 
+                    item_name="Couteau de Cuisine", 
+                    dmg_hp=25, 
+                    dmg_element=0, 
+                    element_type="physique", 
+                    description="Un vieux couteau rouille (25 HP). QTE difficile.",
+                    qte_speed_mult=1.7,
+                    qte_width_mult=0.55
+                )
+                self.combat_manager.start_combat(
+                    enemy_name="Traumatisme de Luna",
+                    max_hp=150,
+                    max_element=100,
+                    element_type="raison",
+                    texture_key="tex_monstre"
+                )
+            
+            imgui.same_line()
+            if imgui.button("Test : Douleur (Ch. IV)"):
+                inventory.current_chapter = 4
+                inventory.moral_alignment = "douleur"
+                # On ajoute la balle de tennis avec des modificateurs de QTE trs faciles (mult_vitesse=0.9, mult_largeur=1.1)
+                inventory.add_progression_item(
+                    item_id="balle", 
+                    item_name="Balle de Tennis", 
+                    dmg_hp=0, 
+                    dmg_element=20, 
+                    element_type="lumiere", 
+                    description="Une balle de tennis use (20 Lum). QTE facile.",
+                    qte_speed_mult=0.9,
+                    qte_width_mult=1.1
+                )
+                self.combat_manager.start_combat(
+                    enemy_name="Ombre Culpabilite",
+                    max_hp=90,
+                    max_element=100,
+                    element_type="volonte",
+                    texture_key="tex_monstre",
+                    dialogue_clues=["Ne me blesse pas...", "Endure la verite."]
+                )
+                
+            imgui.text(f"Statut combat actif : {self.combat_manager.active}")
             imgui.separator()
 
             imgui.text(f"Camera Active : {self.active_camera_mode}")
@@ -1635,24 +1682,19 @@ class Engine:
             if self.audio_manager:
                 self.audio_manager.update(delta_time)
                 
-                # S'il n'y a plus de dialogues actifs a l'ecran ou de menu, on restaure le volume musical
-                if not self.active_popups and not is_menu_active:
+                if not self.active_popups and not is_menu_active and not is_combat_active:
                     self.audio_manager.target_duck_factor = 1.0
-                elif is_menu_active:
-                    # Attenuation d'ambiance de pause stylee (ducking a 40%)
+                elif is_menu_active or is_combat_active:
                     self.audio_manager.target_duck_factor = 0.4
 
             if self.active_popups:
-                # On transmet l'instance d'engine au popup pour lui permettre de jouer les sons typewriter ticks
                 self.active_popups[0].update(delta_time, self)
                
-            # On ne met a jour le HUD et les transitions que si on n'est pas sur le menu de dmarrage principal
             if self.menu_manager.mode == "pause":
                 coin_hud.update(delta_time)
             
             self.transition.update(delta_time, self)
 
-            # Rendu de l'interface de dialogues (masquee si le menu est actif pour rester propre)
             if self.active_popups and not is_menu_active:
                 self.active_popups[0].draw(
                     ui_box_program=self.ui_box_program,
@@ -1663,7 +1705,6 @@ class Engine:
                     global_time=current_time
                 )
 
-            # Rendu du HUD de monnaie (uniquement en cours de partie !)
             if self.menu_manager.mode == "pause":
                 coin_hud.draw(
                     ctx=self.ctx,
@@ -1682,7 +1723,6 @@ class Engine:
 
         self.impl.shutdown()
         
-        # Liberation de nos ressources de post-process
         if hasattr(self, "fbo_tex") and self.fbo_tex:
             self.fbo_tex.release()
         if hasattr(self, "fbo_depth") and self.fbo_depth:

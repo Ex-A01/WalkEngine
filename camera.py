@@ -100,3 +100,7 @@ class CameraGameObject:
     def update(self, player_pos: list, delta_time: float):
         """Met  jour les calculs en fonction de la rgle active"""
         self.current_behavior.update(self.tech, player_pos, delta_time)
+
+    def update_resolution(self, width: int, height: int):
+        """Met à jour les dimensions et recalcule la projection"""
+        self.tech.update_resolution(width, height)

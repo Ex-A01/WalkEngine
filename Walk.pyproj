@@ -27,6 +27,7 @@
     <Compile Include="core\audio_manager.py" />
     <Compile Include="core\coin_hud.py" />
     <Compile Include="core\collectible.py" />
+    <Compile Include="core\combat_system.py" />
     <Compile Include="core\dialog_popup.py" />
     <Compile Include="core\font_renderer.py" />
     <Compile Include="core\game_objects.py" />

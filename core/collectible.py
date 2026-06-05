@@ -7,7 +7,8 @@ from core.inventory import inventory
 from core.coin_hud import coin_hud 
 
 class Collectible:
-    def __init__(self, name: str, item_type: str, item_id: str, texture, position: list, scale: list, vao, value: int = 1):
+    def __init__(self, name: str, item_type: str, item_id: str, texture, position: list, scale: list, vao, value: int = 1,
+                 dmg_hp: int = None, dmg_element: int = None, element_type: str = None, description: str = None):
         self.name = name
         self.item_type = item_type
         self.item_id = item_id
@@ -18,6 +19,12 @@ class Collectible:
         self.value = value
         self.is_collected = False
         self.trigger_radius = 1.0  
+        
+        # Statistiques de combat facultatives dfinies dans la scne
+        self.dmg_hp = dmg_hp
+        self.dmg_element = dmg_element
+        self.element_type = element_type
+        self.description = description
 
         if self.texture and hasattr(self.texture, 'original_size'):
             w, h = self.texture.original_size
@@ -30,37 +37,50 @@ class Collectible:
         trans_mat = pyrr.matrix44.create_from_translation(self.position)
         return pyrr.matrix44.multiply(scale_mat, trans_mat)
 
-    def check_collision(self, player_pos: list) -> bool:
-        dist = math.sqrt((self.position.x - player_pos[0])**2 + (self.position.z - player_pos[2])**2)
-        return dist < self.trigger_radius
+    def check_collision(self, player_pos: list, radius: float = 0.6) -> bool:
+        if self.is_collected:
+            return False
+        dist = np.linalg.norm(np.array(self.position) - np.array(player_pos))
+        return dist < (self.trigger_radius + radius)
 
-    def update(self, player_pos: list, engine):
+    def collect(self, engine=None):
         if self.is_collected:
             return
-        if self.check_collision(player_pos):
-            self.collect(engine)
-
-    def collect(self, engine):
         self.is_collected = True
-
+        inventory.collected_ids.add(self.item_id)
+        
         if self.item_type == "piece":
-            # 1. On ajoute silencieusement au compteur sans gnrer de message textuel pour le popup
             inventory.add_pieces(self.value)
-            # 2. On envoie l'animation au HUD des pices
             coin_hud.trigger_collect(inventory.pieces, self.value)
-            # Lors du ramassage russi d'une pice :
-            engine.audio_manager.play_sfx("collect_coin", randomize_pitch=True, volume=1.0)
+            if engine and hasattr(engine, 'audio_manager') and engine.audio_manager:
+                engine.audio_manager.play_sfx("collect_coin", randomize_pitch=True, volume=1.0)
             
         else:
-            # Comportement d'origine prserv pour les objets majeurs (Pages, Cls...)
             message = ""
             if self.item_type == "lore":
                 message = inventory.add_lore_page(self.item_id, self.name)
             elif self.item_type == "progression":
-                message = inventory.add_progression_item(self.item_id, self.name)
+                # On collecte l'objet en lui passant ses flags de combat
+                message = inventory.add_progression_item(
+                    item_id=self.item_id, 
+                    item_name=self.name,
+                    dmg_hp=self.dmg_hp,
+                    dmg_element=self.dmg_element,
+                    element_type=self.element_type,
+                    description=self.description
+                )
 
             if message and engine:
                 engine.new_popup(message, style_index=1)
+
+    def update(self, player_pos: list, engine) -> bool:
+        """Met  jour l'tat de l'objet, gre la collision et le ramassage automatique"""
+        if self.is_collected:
+            return False
+        if self.check_collision(player_pos):
+            self.collect(engine)
+            return True
+        return False
 
     def draw(self, shader_program, debug_mode: bool = False):
         if self.is_collected:
@@ -74,9 +94,3 @@ class Collectible:
             self.texture.use(location=0)
         shader_program['u_use_textures'].value = True
         self.vao.render(moderngl.TRIANGLES)
-
-        if debug_mode:
-            shader_program['u_use_textures'].value = False
-            self.vao.ctx.wireframe = True
-            self.vao.render(moderngl.TRIANGLES)
-            self.vao.ctx.wireframe = False
